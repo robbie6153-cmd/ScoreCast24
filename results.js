@@ -785,7 +785,7 @@ export const resultsByRound = {
     7: { homeScore: 2, awayScore: 3 },
     8: { homeScore: 1, awayScore: 2 },
     9: { homeScore: 0, awayScore: 2 },
-    10: { homeScore: null, awayScore: null },
+    10: { homeScore: 2, awayScore: 2 },
     11: { homeScore: 2, awayScore: 0 },
     12: { homeScore: 1, awayScore: 0 },
     13: { homeScore: 0, awayScore: 0 },
