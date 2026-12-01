@@ -14,7 +14,7 @@ import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
 
-import { DREAM_CONFIG } from "./dream-config.js?v=8";
+import { DREAM_CONFIG } from "./dream-config.js?v=9";
 
 /* =========================
    CONFIGURATION

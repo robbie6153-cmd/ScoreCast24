@@ -1,10 +1,9 @@
-
 import { auth, db } from "./firebase.js?v=108";
-import { DREAM_CONFIG } from "./dream-config.js?v=9";
+import { DREAM_CONFIG } from "./dream-config.js?v=10";
 
 import {
   collection,
-  getDocs
+  getDocsFromServer
 } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
 
 import {
@@ -29,20 +28,17 @@ const viewMyDreamTeamBtn =
 
 /* =====================================================
    CURRENT GAMEWEEK
-
-   Uses the same configuration as Dream Team selection
-   and View My Dream Team, so the pages stay in sync.
 ===================================================== */
 
-const CURRENT_ROUND_ID = DREAM_CONFIG.currentRoundId;
-const CURRENT_WEEK_NUMBER =
-  Number(CURRENT_ROUND_ID.match(/week-(\d+)$/)?.[1] || 0);
+const CURRENT_ROUND_ID = String(
+  DREAM_CONFIG.currentRoundId
+);
 
-const COUNTED_STATUSES = new Set([
-  "submitted",
-  "locked",
-  "scored"
-]);
+const CURRENT_WEEK_NUMBER =
+  Number(CURRENT_ROUND_ID.match(/week-(\d+)$/i)?.[1] || 0);
+
+const SEASON_YEAR =
+  CURRENT_ROUND_ID.match(/^(\d{4})-/)?.[1] || "2026";
 
 let leaderboardRequestNumber = 0;
 let activeMode = "weekly";
@@ -62,9 +58,29 @@ function escapeHtml(value) {
 
 function getWeekNumber(roundId) {
   const match = String(roundId || "")
-    .match(/^2026-week-(\d+)$/);
+    .trim()
+    .match(/week-(\d+)$/i);
 
   return match ? Number(match[1]) : 0;
+}
+
+function normaliseRoundId(roundId) {
+  const match = String(roundId || "")
+    .trim()
+    .match(/^(\d{4})-week-(\d+)$/i);
+
+  if (!match) return "";
+
+  return `${match[1]}-week-${String(
+    Number(match[2])
+  ).padStart(2, "0")}`;
+}
+
+function isSameRound(first, second) {
+  const a = normaliseRoundId(first);
+  const b = normaliseRoundId(second);
+
+  return Boolean(a && b && a === b);
 }
 
 function getSubmittedUsername() {
@@ -83,16 +99,45 @@ function showLeaderboardMessage(message) {
   `;
 }
 
+/* =====================================================
+   ENTRY POINTS
+===================================================== */
+
+function getEntryPoints(entry) {
+  if (
+    entry.totalPoints !== undefined &&
+    entry.totalPoints !== null &&
+    Number.isFinite(Number(entry.totalPoints))
+  ) {
+    return Number(entry.totalPoints);
+  }
+
+  if (Array.isArray(entry.players)) {
+    return entry.players.reduce(
+      (total, player) =>
+        total + (Number(player.points) || 0),
+      0
+    );
+  }
+
+  return 0;
+}
+
+/* =====================================================
+   SORTING AND DUPLICATE ENTRIES
+===================================================== */
+
 function sortEntries(entries) {
   return [...entries].sort((a, b) => {
     const pointsDifference =
-      Number(b.totalPoints || 0) - Number(a.totalPoints || 0);
+      Number(b.totalPoints || 0) -
+      Number(a.totalPoints || 0);
 
     if (pointsDifference) return pointsDifference;
 
-    // Retain the existing tie-break: lower rating wins.
     const ratingDifference =
-      Number(a.ratingTotal || 0) - Number(b.ratingTotal || 0);
+      Number(a.ratingTotal || 0) -
+      Number(b.ratingTotal || 0);
 
     if (ratingDifference) return ratingDifference;
 
@@ -104,38 +149,64 @@ function sortEntries(entries) {
 
 function getEntryUserKey(entry) {
   if (entry.uid) return `uid:${entry.uid}`;
+
   if (entry.email) {
-    return `email:${String(entry.email).trim().toLowerCase()}`;
+    return `email:${String(entry.email)
+      .trim()
+      .toLowerCase()}`;
   }
+
   if (entry.username) {
-    return `username:${String(entry.username).trim().toLowerCase()}`;
+    return `username:${String(entry.username)
+      .trim()
+      .toLowerCase()}`;
   }
+
   return `document:${entry.id}`;
 }
 
 function getEntryTimestamp(entry) {
-  return Number(
-    entry.updatedAt?.seconds ??
-    entry.scoredAt?.seconds ??
-    entry.submittedAt?.seconds ??
-    0
+  return Math.max(
+    Number(entry.updatedAt?.seconds || 0),
+    Number(entry.scoredAt?.seconds || 0),
+    Number(entry.submittedAt?.seconds || 0)
+  );
+}
+
+function entryHasScores(entry) {
+  return (
+    String(entry.status || "").toLowerCase() === "scored" ||
+    Boolean(entry.scoredAt) ||
+    getEntryPoints(entry) !== 0
   );
 }
 
 function preferEntry(existing, candidate) {
-  // If legacy and standard IDs coexist, use the standard entry.
+  const existingScored = entryHasScores(existing);
+  const candidateScored = entryHasScores(candidate);
+
+  // Prioritise an entry that has actually been scored.
+
+  if (existingScored !== candidateScored) {
+    return candidateScored ? candidate : existing;
+  }
+
   const existingIsStandard = Boolean(
-    existing.uid && existing.id === `${existing.roundId}_${existing.uid}`
-  );
-  const candidateIsStandard = Boolean(
-    candidate.uid && candidate.id === `${candidate.roundId}_${candidate.uid}`
+    existing.uid &&
+    existing.id === `${existing.roundId}_${existing.uid}`
   );
 
-  if (candidateIsStandard !== existingIsStandard) {
+  const candidateIsStandard = Boolean(
+    candidate.uid &&
+    candidate.id === `${candidate.roundId}_${candidate.uid}`
+  );
+
+  if (existingIsStandard !== candidateIsStandard) {
     return candidateIsStandard ? candidate : existing;
   }
 
-  return getEntryTimestamp(candidate) > getEntryTimestamp(existing)
+  return getEntryTimestamp(candidate) >
+    getEntryTimestamp(existing)
     ? candidate
     : existing;
 }
@@ -144,48 +215,114 @@ function removeRoundDuplicates(entries) {
   const uniqueEntries = new Map();
 
   for (const entry of entries) {
-    const key = `${getEntryUserKey(entry)}|${entry.roundId}`;
+    const key =
+      `${getEntryUserKey(entry)}|` +
+      normaliseRoundId(entry.roundId);
+
     const existing = uniqueEntries.get(key);
-    uniqueEntries.set(key, existing ? preferEntry(existing, entry) : entry);
+
+    uniqueEntries.set(
+      key,
+      existing
+        ? preferEntry(existing, entry)
+        : entry
+    );
   }
 
   return [...uniqueEntries.values()];
 }
 
+/* =====================================================
+   VALID LEADERBOARD ENTRIES
+===================================================== */
+
 function isCountedEntry(entry) {
-  return COUNTED_STATUSES.has(entry.status) &&
-    getWeekNumber(entry.roundId) >= 1 &&
-    getWeekNumber(entry.roundId) <= CURRENT_WEEK_NUMBER;
-}
+  const status = String(entry.status || "")
+    .trim()
+    .toLowerCase();
 
-async function getAllEntries() {
-  const snapshot = await getDocs(
-    collection(db, "dream_team_entries")
+  const roundId = normaliseRoundId(entry.roundId);
+  const week = getWeekNumber(roundId);
+
+  if (!roundId.startsWith(`${SEASON_YEAR}-week-`)) {
+    return false;
+  }
+
+  if (week < 1 || week > CURRENT_WEEK_NUMBER) {
+    return false;
+  }
+
+  if (
+    status === "draft" ||
+    status === "cancelled" ||
+    status === "deleted"
+  ) {
+    return false;
+  }
+
+  return (
+    status === "submitted" ||
+    status === "locked" ||
+    status === "scored" ||
+    status === "completed" ||
+    status === "finalised" ||
+    (
+      Array.isArray(entry.players) &&
+      entry.players.length === DREAM_CONFIG.maxPlayers
+    )
   );
-
-  return snapshot.docs.map(snapshotDoc => ({
-    id: snapshotDoc.id,
-    ...snapshotDoc.data()
-  }));
 }
 
 /* =====================================================
-   WEEK SELECTOR - NEWEST FIRST
+   FETCH FRESH FIRESTORE DATA
+===================================================== */
+
+async function getAllEntries() {
+  const snapshot = await getDocsFromServer(
+    collection(db, "dream_team_entries")
+  );
+
+  return snapshot.docs.map(snapshotDoc => {
+    const data = snapshotDoc.data();
+
+    return {
+      ...data,
+      id: snapshotDoc.id,
+      totalPoints: getEntryPoints(data)
+    };
+  });
+}
+
+/* =====================================================
+   WEEK SELECTOR
 ===================================================== */
 
 function setupWeekSelector() {
-  if (!dreamWeekSelector || CURRENT_WEEK_NUMBER < 1) return;
+  if (!dreamWeekSelector || CURRENT_WEEK_NUMBER < 1) {
+    return;
+  }
 
   dreamWeekSelector.innerHTML = "";
 
-  for (let week = CURRENT_WEEK_NUMBER; week >= 1; week--) {
+  for (
+    let week = CURRENT_WEEK_NUMBER;
+    week >= 1;
+    week--
+  ) {
     const option = document.createElement("option");
-    option.value = `2026-week-${String(week).padStart(2, "0")}`;
+
+    option.value =
+      `${SEASON_YEAR}-week-${String(week).padStart(2, "0")}`;
+
     option.textContent = `Week ${week}`;
+
     dreamWeekSelector.appendChild(option);
   }
 
-  dreamWeekSelector.value = CURRENT_ROUND_ID;
+  // Always display the configured current week on startup.
+
+  dreamWeekSelector.value =
+    normaliseRoundId(CURRENT_ROUND_ID);
 }
 
 /* =====================================================
@@ -201,14 +338,18 @@ function renderLeaderboard(entries, mode) {
         ? "No submitted Dream Team entries were found for this week."
         : "No Dream Team season entries are available yet."
     );
+
     return;
   }
 
-  const submittedUsername = getSubmittedUsername().trim().toLowerCase();
+  const submittedUsername =
+    getSubmittedUsername().trim().toLowerCase();
+
   const currentUid = auth.currentUser?.uid || "";
 
   dreamLeaderboardContainer.innerHTML = `
     <div class="dream-leaderboard-list">
+
       <div class="dream-leaderboard-header">
         <span>Pos</span>
         <span>Player</span>
@@ -217,33 +358,47 @@ function renderLeaderboard(entries, mode) {
       </div>
 
       ${entries.map((entry, index) => {
-        const username = entry.username || "ScoreCast24 Player";
+        const username =
+          entry.username || "ScoreCast24 Player";
+
         const isCurrentUser = Boolean(
           (currentUid && entry.uid === currentUid) ||
-          (submittedUsername &&
-            username.trim().toLowerCase() === submittedUsername)
+          (
+            submittedUsername &&
+            username.trim().toLowerCase() === submittedUsername
+          )
         );
 
         return `
           <button
             type="button"
-            class="dream-leaderboard-row ${isCurrentUser ? "current-dream-player" : ""}"
+            class="dream-leaderboard-row ${
+              isCurrentUser ? "current-dream-player" : ""
+            }"
             data-entry-id="${escapeHtml(entry.id)}"
           >
-            <span class="dream-position">${index + 1}</span>
+
+            <span class="dream-position">
+              ${index + 1}
+            </span>
+
             <span class="dream-player-name">
               ${escapeHtml(username)}
               ${isCurrentUser ? "<small>Your team</small>" : ""}
             </span>
+
             <span class="dream-rating-total">
               ${Number(entry.ratingTotal || 0)}
             </span>
+
             <span class="dream-points-total">
               ${Number(entry.totalPoints || 0)}
             </span>
+
           </button>
         `;
       }).join("")}
+
     </div>
   `;
 
@@ -252,6 +407,7 @@ function renderLeaderboard(entries, mode) {
     .forEach(row => {
       row.addEventListener("click", () => {
         const id = row.dataset.entryId;
+
         if (id) {
           window.location.href =
             `dream-team-view.html?id=${encodeURIComponent(id)}`;
@@ -259,7 +415,9 @@ function renderLeaderboard(entries, mode) {
       });
     });
 
-  sessionStorage.removeItem("dreamTeamSubmittedUsername");
+  sessionStorage.removeItem(
+    "dreamTeamSubmittedUsername"
+  );
 }
 
 /* =====================================================
@@ -270,22 +428,40 @@ async function loadWeeklyLeaderboard(
   roundId = dreamWeekSelector?.value || CURRENT_ROUND_ID
 ) {
   const requestNumber = ++leaderboardRequestNumber;
-  showLeaderboardMessage("Loading Dream Team leaderboard...");
+
+  showLeaderboardMessage(
+    "Loading Dream Team leaderboard..."
+  );
 
   try {
     const allEntries = await getAllEntries();
-    if (requestNumber !== leaderboardRequestNumber) return;
+
+    if (requestNumber !== leaderboardRequestNumber) {
+      return;
+    }
 
     const entries = removeRoundDuplicates(
       allEntries.filter(entry =>
-        entry.roundId === roundId && isCountedEntry(entry)
+        isSameRound(entry.roundId, roundId) &&
+        isCountedEntry(entry)
       )
     );
 
-    renderLeaderboard(sortEntries(entries), "weekly");
+    renderLeaderboard(
+      sortEntries(entries),
+      "weekly"
+    );
+
   } catch (error) {
-    if (requestNumber !== leaderboardRequestNumber) return;
-    console.error("Weekly Dream Team leaderboard error:", error);
+    if (requestNumber !== leaderboardRequestNumber) {
+      return;
+    }
+
+    console.error(
+      "Weekly Dream Team leaderboard error:",
+      error
+    );
+
     showLeaderboardMessage(
       "The Dream Team leaderboard could not be loaded. Please try again."
     );
@@ -293,18 +469,23 @@ async function loadWeeklyLeaderboard(
 }
 
 /* =====================================================
-   SEASON LEADERBOARD - WEEKS 1 THROUGH CURRENT WEEK
+   SEASON LEADERBOARD
 ===================================================== */
 
 async function loadSeasonLeaderboard() {
   const requestNumber = ++leaderboardRequestNumber;
-  showLeaderboardMessage("Loading the Dream Team season leaderboard...");
+
+  showLeaderboardMessage(
+    "Loading the Dream Team season leaderboard..."
+  );
 
   try {
     const allEntries = await getAllEntries();
-    if (requestNumber !== leaderboardRequestNumber) return;
 
-    // One entry per user per round, including Weeks 8 and 9.
+    if (requestNumber !== leaderboardRequestNumber) {
+      return;
+    }
+
     const entries = removeRoundDuplicates(
       allEntries.filter(isCountedEntry)
     );
@@ -314,41 +495,62 @@ async function loadSeasonLeaderboard() {
     for (const entry of entries) {
       const key = getEntryUserKey(entry);
       const week = getWeekNumber(entry.roundId);
+
       const existing = totalsByUser.get(key) || {
         id: entry.id,
         uid: entry.uid || "",
-        username: entry.username || "ScoreCast24 Player",
+        username:
+          entry.username || "ScoreCast24 Player",
         totalPoints: 0,
         ratingTotalSum: 0,
         weeksPlayed: 0,
         latestWeek: 0
       };
 
-      existing.totalPoints += Number(entry.totalPoints || 0);
-      existing.ratingTotalSum += Number(entry.ratingTotal || 0);
+      existing.totalPoints += getEntryPoints(entry);
+
+      existing.ratingTotalSum +=
+        Number(entry.ratingTotal || 0);
+
       existing.weeksPlayed++;
 
-      // Season row opens the newest team, not an arbitrary old entry.
       if (week >= existing.latestWeek) {
         existing.latestWeek = week;
         existing.id = entry.id;
-        existing.username = entry.username || existing.username;
+
+        existing.username =
+          entry.username || existing.username;
       }
 
       totalsByUser.set(key, existing);
     }
 
-    const seasonEntries = [...totalsByUser.values()].map(entry => ({
-      ...entry,
-      ratingTotal: entry.weeksPlayed
-        ? Math.round(entry.ratingTotalSum / entry.weeksPlayed)
-        : 0
-    }));
+    const seasonEntries =
+      [...totalsByUser.values()].map(entry => ({
+        ...entry,
 
-    renderLeaderboard(sortEntries(seasonEntries), "season");
+        ratingTotal: entry.weeksPlayed
+          ? Math.round(
+              entry.ratingTotalSum / entry.weeksPlayed
+            )
+          : 0
+      }));
+
+    renderLeaderboard(
+      sortEntries(seasonEntries),
+      "season"
+    );
+
   } catch (error) {
-    if (requestNumber !== leaderboardRequestNumber) return;
-    console.error("Season Dream Team leaderboard error:", error);
+    if (requestNumber !== leaderboardRequestNumber) {
+      return;
+    }
+
+    console.error(
+      "Season Dream Team leaderboard error:",
+      error
+    );
+
     showLeaderboardMessage(
       "The season leaderboard could not be loaded. Please try again."
     );
@@ -361,43 +563,64 @@ async function loadSeasonLeaderboard() {
 
 function showWeeklyTab() {
   activeMode = "weekly";
-  seasonDreamLeaderboardTab?.classList.remove("active");
+
+  seasonDreamLeaderboardTab
+    ?.classList.remove("active");
+
   loadWeeklyLeaderboard();
 }
 
 function showSeasonTab() {
   activeMode = "season";
-  seasonDreamLeaderboardTab?.classList.add("active");
+
+  seasonDreamLeaderboardTab
+    ?.classList.add("active");
+
   loadSeasonLeaderboard();
 }
 
-seasonDreamLeaderboardTab?.addEventListener("click", showSeasonTab);
-dreamWeekSelector?.addEventListener("change", showWeeklyTab);
+seasonDreamLeaderboardTab?.addEventListener(
+  "click",
+  showSeasonTab
+);
+
+dreamWeekSelector?.addEventListener(
+  "change",
+  showWeeklyTab
+);
 
 /* =====================================================
-   VIEW MY DREAM TEAM LINK
+   VIEW MY DREAM TEAM
 ===================================================== */
 
-onAuthStateChanged(auth, async user => {
+async function setupViewMyDreamTeam(user) {
   if (!viewMyDreamTeamBtn) return;
 
   if (!user) {
     viewMyDreamTeamBtn.href = "index.html";
-    viewMyDreamTeamBtn.textContent = "Log In to View My Dream Team";
+
+    viewMyDreamTeamBtn.textContent =
+      "Log In to View My Dream Team";
+
     return;
   }
 
-  viewMyDreamTeamBtn.textContent = "Loading My Dream Team...";
+  viewMyDreamTeamBtn.textContent =
+    "Loading My Dream Team...";
+
   viewMyDreamTeamBtn.removeAttribute("href");
 
   try {
     const allEntries = await getAllEntries();
+
     const entries = removeRoundDuplicates(
       allEntries.filter(entry =>
-        entry.roundId === CURRENT_ROUND_ID &&
+        isSameRound(entry.roundId, CURRENT_ROUND_ID) &&
         isCountedEntry(entry) &&
-        (entry.uid === user.uid ||
-          String(entry.id || "").endsWith(`_${user.uid}`))
+        (
+          entry.uid === user.uid ||
+          String(entry.id || "").endsWith(`_${user.uid}`)
+        )
       )
     );
 
@@ -405,24 +628,60 @@ onAuthStateChanged(auth, async user => {
 
     if (!userEntry) {
       viewMyDreamTeamBtn.removeAttribute("href");
+
       viewMyDreamTeamBtn.textContent =
         `No Week ${CURRENT_WEEK_NUMBER} Team Submitted`;
+
       return;
     }
 
     viewMyDreamTeamBtn.href =
       `dream-team-view.html?id=${encodeURIComponent(userEntry.id)}`;
-    viewMyDreamTeamBtn.textContent = "View My Dream Team";
+
+    viewMyDreamTeamBtn.textContent =
+      "View My Dream Team";
+
   } catch (error) {
-    console.error("View My Dream Team error:", error);
+    console.error(
+      "View My Dream Team error:",
+      error
+    );
+
     viewMyDreamTeamBtn.removeAttribute("href");
-    viewMyDreamTeamBtn.textContent = "Dream Team Unavailable";
+
+    viewMyDreamTeamBtn.textContent =
+      "Dream Team Unavailable";
+  }
+}
+
+/* =====================================================
+   LOGIN AND STARTUP
+===================================================== */
+
+setupWeekSelector();
+
+onAuthStateChanged(auth, user => {
+  setupViewMyDreamTeam(user);
+
+  if (activeMode === "season") {
+    loadSeasonLeaderboard();
+  } else {
+    loadWeeklyLeaderboard(
+      dreamWeekSelector?.value || CURRENT_ROUND_ID
+    );
   }
 });
 
 /* =====================================================
-   STARTUP
+   REFRESH WHEN RETURNING TO PAGE
 ===================================================== */
 
-setupWeekSelector();
-showWeeklyTab();
+window.addEventListener("pageshow", event => {
+  if (!event.persisted) return;
+
+  if (activeMode === "season") {
+    loadSeasonLeaderboard();
+  } else {
+    loadWeeklyLeaderboard();
+  }
+});
