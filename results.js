@@ -798,5 +798,35 @@ export const resultsByRound = {
     20: { homeScore: 1, awayScore: 0 },
     21: { homeScore: 1, awayScore: 0 },
     22: { homeScore: 3, awayScore: 0 }
+  },
+
+  /* =====================================================
+     ENGLISH LEAGUE WEEK 13 — PREMIER LEAGUE DOUBLE ROUND
+     ===================================================== */
+
+  "English League Week 13": {
+    // Midweek fixtures
+    1:  { homeScore: 2, awayScore: 0 },
+    2:  { homeScore: null, awayScore: null },
+    3:  { homeScore: null, awayScore: null },
+    4:  { homeScore: null, awayScore: null },
+    5:  { homeScore: null, awayScore: null },
+    6:  { homeScore: null, awayScore: null },
+    7:  { homeScore: null, awayScore: null },
+    8:  { homeScore: null, awayScore: null },
+    9:  { homeScore: null, awayScore: null },
+    10: { homeScore: null, awayScore: null },
+
+    // Weekend fixtures
+    11: { homeScore: null, awayScore: null },
+    12: { homeScore: null, awayScore: null },
+    13: { homeScore: null, awayScore: null },
+    14: { homeScore: null, awayScore: null },
+    15: { homeScore: null, awayScore: null },
+    16: { homeScore: null, awayScore: null },
+    17: { homeScore: null, awayScore: null },
+    18: { homeScore: null, awayScore: null },
+    19: { homeScore: null, awayScore: null },
+    20: { homeScore: null, awayScore: null }
   }
 };
