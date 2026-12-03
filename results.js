@@ -807,14 +807,14 @@ export const resultsByRound = {
   "English League Week 13": {
     // Midweek fixtures
     1:  { homeScore: 2, awayScore: 0 },
-    2:  { homeScore: null, awayScore: null },
-    3:  { homeScore: null, awayScore: null },
-    4:  { homeScore: null, awayScore: null },
-    5:  { homeScore: null, awayScore: null },
-    6:  { homeScore: null, awayScore: null },
-    7:  { homeScore: null, awayScore: null },
-    8:  { homeScore: null, awayScore: null },
-    9:  { homeScore: null, awayScore: null },
+    2:  { homeScore: 2, awayScore: 1 },
+    3:  { homeScore: 1, awayScore: 1 },
+    4:  { homeScore: 2, awayScore: 1 },
+    5:  { homeScore: 2, awayScore: 0 },
+    6:  { homeScore: 2, awayScore: 1 },
+    7:  { homeScore: 0, awayScore: 0 },
+    8:  { homeScore: 1, awayScore: 1 },
+    9:  { homeScore: 2, awayScore: 1 },
     10: { homeScore: null, awayScore: null },
 
     // Weekend fixtures
