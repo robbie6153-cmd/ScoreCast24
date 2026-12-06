@@ -20,30 +20,32 @@ const roundClosed = false;
 const PL = "Premier League";
 const CH = "Championship";
 
-// Keep these fixture IDs fixed when entering Week 14 results.
 const fixtures = [
-  [1, "2026-12-11T20:00:00Z", CH, "Bolton Wanderers", "Wrexham"],
-  [2, "2026-12-12T12:30:00Z", CH, "Preston North End", "Middlesbrough"],
-  [3, "2026-12-12T12:30:00Z", CH, "Queens Park Rangers", "Watford"],
-  [4, "2026-12-12T12:30:00Z", CH, "Stoke City", "West Bromwich Albion"],
-  [5, "2026-12-12T15:00:00Z", PL, "Fulham", "Brentford"],
-  [6, "2026-12-12T15:00:00Z", PL, "Ipswich Town", "Newcastle United"],
-  [7, "2026-12-12T15:00:00Z", PL, "Liverpool", "Leeds United"],
-  [8, "2026-12-12T15:00:00Z", CH, "Blackburn Rovers", "Derby County"],
-  [9, "2026-12-12T15:00:00Z", CH, "Cardiff City", "Southampton"],
-  [10, "2026-12-12T15:00:00Z", CH, "Charlton Athletic", "Swansea City"],
-  [11, "2026-12-12T15:00:00Z", CH, "Portsmouth", "Birmingham City"],
-  [12, "2026-12-12T15:00:00Z", CH, "Sheffield United", "Burnley"],
-  [13, "2026-12-12T15:00:00Z", CH, "West Ham United", "Bristol City"],
-  [14, "2026-12-12T15:00:00Z", CH, "Wolverhampton Wanderers", "Millwall"],
-  [15, "2026-12-12T17:30:00Z", PL, "Manchester City", "Chelsea"],
-  [16, "2026-12-13T14:00:00Z", PL, "Arsenal", "AFC Bournemouth"],
-  [17, "2026-12-13T14:00:00Z", PL, "Brighton & Hove Albion", "Everton"],
-  [18, "2026-12-13T14:00:00Z", PL, "Sunderland", "Nottingham Forest"],
-  [19, "2026-12-13T14:00:00Z", CH, "Lincoln City", "Norwich City"],
-  [20, "2026-12-13T16:30:00Z", PL, "Coventry City", "Aston Villa"],
-  [21, "2026-12-13T19:00:00Z", PL, "Crystal Palace", "Manchester United"],
-  [22, "2026-12-14T20:00:00Z", PL, "Hull City", "Tottenham Hotspur"]
+  // Premier League — fixtures 1–10
+  [1, "2026-12-12T15:00:00Z", PL, "Fulham", "Brentford"],
+  [2, "2026-12-12T15:00:00Z", PL, "Ipswich Town", "Newcastle United"],
+  [3, "2026-12-12T15:00:00Z", PL, "Liverpool", "Leeds United"],
+  [4, "2026-12-12T17:30:00Z", PL, "Manchester City", "Chelsea"],
+  [5, "2026-12-13T14:00:00Z", PL, "Arsenal", "AFC Bournemouth"],
+  [6, "2026-12-13T14:00:00Z", PL, "Brighton & Hove Albion", "Everton"],
+  [7, "2026-12-13T14:00:00Z", PL, "Sunderland", "Nottingham Forest"],
+  [8, "2026-12-13T16:30:00Z", PL, "Coventry City", "Aston Villa"],
+  [9, "2026-12-13T19:00:00Z", PL, "Crystal Palace", "Manchester United"],
+  [10, "2026-12-14T20:00:00Z", PL, "Hull City", "Tottenham Hotspur"],
+
+  // Championship — fixtures 11–22
+  [11, "2026-12-11T20:00:00Z", CH, "Bolton Wanderers", "Wrexham"],
+  [12, "2026-12-12T12:30:00Z", CH, "Preston North End", "Middlesbrough"],
+  [13, "2026-12-12T12:30:00Z", CH, "Queens Park Rangers", "Watford"],
+  [14, "2026-12-12T12:30:00Z", CH, "Stoke City", "West Bromwich Albion"],
+  [15, "2026-12-12T15:00:00Z", CH, "Blackburn Rovers", "Derby County"],
+  [16, "2026-12-12T15:00:00Z", CH, "Cardiff City", "Southampton"],
+  [17, "2026-12-12T15:00:00Z", CH, "Charlton Athletic", "Swansea City"],
+  [18, "2026-12-12T15:00:00Z", CH, "Portsmouth", "Birmingham City"],
+  [19, "2026-12-12T15:00:00Z", CH, "Sheffield United", "Burnley"],
+  [20, "2026-12-12T15:00:00Z", CH, "West Ham United", "Bristol City"],
+  [21, "2026-12-12T15:00:00Z", CH, "Wolverhampton Wanderers", "Millwall"],
+  [22, "2026-12-13T14:00:00Z", CH, "Lincoln City", "Norwich City"]
 ].map(([id, kickoff, group, home, away]) => ({
   id: String(id),
   kickoff: Date.parse(kickoff),
@@ -279,18 +281,6 @@ startGameBtn?.addEventListener("click", async () => {
       return;
     }
 
-    alert(
-      "WEEK 14 — 11–14 DECEMBER\n\n" +
-      "Bolton Wanderers v Wrexham closes at 8pm on Friday 11 December. " +
-      "Every other match stays open until its own kick-off.\n\n" +
-      "You can submit one entry. Fixtures that have kicked off are void for new entries."
-    );
-
-    if (predictionsAreClosed()) {
-      alert("Week 14 predictions are now closed.");
-      return;
-    }
-
     renderFixtures();
     showPredictions();
   } catch (error) {
@@ -301,6 +291,7 @@ startGameBtn?.addEventListener("click", async () => {
     updatePredictionsCountdown();
   }
 });
+
 
 submitPredictionsBtn?.addEventListener("click", async () => {
   if (submittingEntry) return;
