@@ -823,8 +823,8 @@ export const resultsByRound = {
     13: { homeScore: 0, awayScore: 2 },
     14: { homeScore: 3, awayScore: 1 },
     15: { homeScore: 2, awayScore: 1 },
-    16: { homeScore: null, awayScore: null },
-    17: { homeScore: null, awayScore: null },
+    16: { homeScore: 0, awayScore: 0 },
+    17: { homeScore: 1, awayScore: 1 },
     18: { homeScore: null, awayScore: null },
     19: { homeScore: null, awayScore: null },
     20: { homeScore: null, awayScore: null }
