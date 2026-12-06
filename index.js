@@ -5,163 +5,148 @@ import {
   doc,
   getDoc,
   getDocs,
-  setDoc,
-  serverTimestamp,
   query,
+  runTransaction,
+  serverTimestamp,
   where
 } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
 import { resultsByRound } from "./results.js?v=5";
 
-const currentRound = "English League Week 13";
-const homePreviewRound = "English League Week 12";
+const currentRound = "English League Week 14";
+const homePreviewRound = "English League Week 13";
 const submittedStorageKey = `scorecast24Submitted-${currentRound}`;
 const roundClosed = false;
 
 const PL = "Premier League";
 const CH = "Championship";
 
-function makeFixture(id, date, group, home, away, kickoff = null) {
-  return {
-    id: String(id),
-    date,
-    group,
-    home,
-    away,
-    kickoff,
-    homeScore: null,
-    awayScore: null
-  };
-}
-
-// WEEK 13 FIXTURES
-
+// Keep these fixture IDs fixed when entering Week 14 results.
 const fixtures = [
-  // MIDWEEK FIXTURES
+  [1, "2026-12-11T20:00:00Z", CH, "Bolton Wanderers", "Wrexham"],
+  [2, "2026-12-12T12:30:00Z", CH, "Preston North End", "Middlesbrough"],
+  [3, "2026-12-12T12:30:00Z", CH, "Queens Park Rangers", "Watford"],
+  [4, "2026-12-12T12:30:00Z", CH, "Stoke City", "West Bromwich Albion"],
+  [5, "2026-12-12T15:00:00Z", PL, "Fulham", "Brentford"],
+  [6, "2026-12-12T15:00:00Z", PL, "Ipswich Town", "Newcastle United"],
+  [7, "2026-12-12T15:00:00Z", PL, "Liverpool", "Leeds United"],
+  [8, "2026-12-12T15:00:00Z", CH, "Blackburn Rovers", "Derby County"],
+  [9, "2026-12-12T15:00:00Z", CH, "Cardiff City", "Southampton"],
+  [10, "2026-12-12T15:00:00Z", CH, "Charlton Athletic", "Swansea City"],
+  [11, "2026-12-12T15:00:00Z", CH, "Portsmouth", "Birmingham City"],
+  [12, "2026-12-12T15:00:00Z", CH, "Sheffield United", "Burnley"],
+  [13, "2026-12-12T15:00:00Z", CH, "West Ham United", "Bristol City"],
+  [14, "2026-12-12T15:00:00Z", CH, "Wolverhampton Wanderers", "Millwall"],
+  [15, "2026-12-12T17:30:00Z", PL, "Manchester City", "Chelsea"],
+  [16, "2026-12-13T14:00:00Z", PL, "Arsenal", "AFC Bournemouth"],
+  [17, "2026-12-13T14:00:00Z", PL, "Brighton & Hove Albion", "Everton"],
+  [18, "2026-12-13T14:00:00Z", PL, "Sunderland", "Nottingham Forest"],
+  [19, "2026-12-13T14:00:00Z", CH, "Lincoln City", "Norwich City"],
+  [20, "2026-12-13T16:30:00Z", PL, "Coventry City", "Aston Villa"],
+  [21, "2026-12-13T19:00:00Z", PL, "Crystal Palace", "Manchester United"],
+  [22, "2026-12-14T20:00:00Z", PL, "Hull City", "Tottenham Hotspur"]
+].map(([id, kickoff, group, home, away]) => ({
+  id: String(id),
+  kickoff: Date.parse(kickoff),
+  group,
+  home,
+  away
+}));
 
-  makeFixture(1, "Tue 1 Dec 2026, 20:00", PL, "Coventry City", "Ipswich Town", "2026-12-01T20:00:00Z"),
-
-  makeFixture(2, "Wed 2 Dec 2026, 19:30", PL, "Chelsea", "Crystal Palace", "2026-12-02T19:30:00Z"),
-  makeFixture(3, "Wed 2 Dec 2026, 19:30", PL, "Hull City", "Nottingham Forest", "2026-12-02T19:30:00Z"),
-  makeFixture(4, "Wed 2 Dec 2026, 19:30", PL, "Liverpool", "Sunderland", "2026-12-02T19:30:00Z"),
-  makeFixture(5, "Wed 2 Dec 2026, 19:30", PL, "Manchester City", "Leeds United", "2026-12-02T19:30:00Z"),
-
-  makeFixture(6, "Wed 2 Dec 2026, 20:15", PL, "AFC Bournemouth", "Brighton & Hove Albion", "2026-12-02T20:15:00Z"),
-  makeFixture(7, "Wed 2 Dec 2026, 20:15", PL, "Aston Villa", "Everton", "2026-12-02T20:15:00Z"),
-  makeFixture(8, "Wed 2 Dec 2026, 20:15", PL, "Brentford", "Arsenal", "2026-12-02T20:15:00Z"),
-  makeFixture(9, "Wed 2 Dec 2026, 20:15", PL, "Newcastle United", "Manchester United", "2026-12-02T20:15:00Z"),
-
-  makeFixture(10, "Thu 3 Dec 2026, 20:00", PL, "Tottenham Hotspur", "Fulham", "2026-12-03T20:00:00Z"),
-
-  // WEEKEND FIXTURES
-
-  makeFixture(11, "Sat 5 Dec 2026, 12:30", PL, "Chelsea", "Liverpool", "2026-12-05T12:30:00Z"),
-
-  makeFixture(12, "Sat 5 Dec 2026, 15:00", PL, "Aston Villa", "Crystal Palace", "2026-12-05T15:00:00Z"),
-  makeFixture(13, "Sat 5 Dec 2026, 15:00", PL, "AFC Bournemouth", "Hull City", "2026-12-05T15:00:00Z"),
-  makeFixture(14, "Sat 5 Dec 2026, 15:00", PL, "Manchester United", "Coventry City", "2026-12-05T15:00:00Z"),
-  makeFixture(15, "Sat 5 Dec 2026, 15:00", PL, "Leeds United", "Ipswich Town", "2026-12-05T15:00:00Z"),
-
-  makeFixture(16, "Sat 5 Dec 2026, 17:30", PL, "Nottingham Forest", "Brighton & Hove Albion", "2026-12-05T17:30:00Z"),
-  makeFixture(17, "Sat 5 Dec 2026, 20:00", PL, "Brentford", "Manchester City", "2026-12-05T20:00:00Z"),
-
-  makeFixture(18, "Sun 6 Dec 2026, 14:00", PL, "Everton", "Fulham", "2026-12-06T14:00:00Z"),
-  makeFixture(19, "Sun 6 Dec 2026, 14:00", PL, "Newcastle United", "Sunderland", "2026-12-06T14:00:00Z"),
-  makeFixture(20, "Sun 6 Dec 2026, 16:30", PL, "Tottenham Hotspur", "Arsenal", "2026-12-06T16:30:00Z")
-];
-
-// WEEK 12 HOMEPAGE RESULTS
-
+// Week 13 fixtures in their original scoring ID order.
 const homePreviewFixtures = [
-  makeFixture(1, "Fri 27 Nov 2026, 20:00", PL, "Nottingham Forest", "Chelsea"),
-  makeFixture(2, "Sat 28 Nov 2026, 15:00", PL, "Leeds United", "Coventry City"),
-  makeFixture(3, "Sat 28 Nov 2026, 15:00", PL, "Manchester United", "Brentford"),
-  makeFixture(4, "Sat 28 Nov 2026, 17:30", PL, "Ipswich Town", "Aston Villa"),
-  makeFixture(5, "Sun 29 Nov 2026, 12:00", PL, "Everton", "Liverpool"),
-  makeFixture(6, "Sun 29 Nov 2026, 14:05", PL, "Brighton & Hove Albion", "Newcastle United"),
-  makeFixture(7, "Sun 29 Nov 2026, 14:05", PL, "Crystal Palace", "Hull City"),
-  makeFixture(8, "Sun 29 Nov 2026, 14:05", PL, "Fulham", "AFC Bournemouth"),
-  makeFixture(9, "Sun 29 Nov 2026, 14:05", PL, "Sunderland", "Tottenham Hotspur"),
-  makeFixture(10, "Sun 29 Nov 2026, 16:30", PL, "Arsenal", "Manchester City"),
-
-  makeFixture(11, "Fri 27 Nov 2026, 20:00", CH, "Southampton", "Middlesbrough"),
-  makeFixture(12, "Sat 28 Nov 2026, 12:30", CH, "Blackburn Rovers", "Charlton Athletic"),
-  makeFixture(13, "Sat 28 Nov 2026, 12:30", CH, "Lincoln City", "Wolverhampton Wanderers"),
-  makeFixture(14, "Sat 28 Nov 2026, 12:30", CH, "Preston North End", "Norwich City"),
-  makeFixture(15, "Sat 28 Nov 2026, 15:00", CH, "Birmingham City", "Bolton Wanderers"),
-  makeFixture(16, "Sat 28 Nov 2026, 15:00", CH, "Derby County", "Watford"),
-  makeFixture(17, "Sat 28 Nov 2026, 15:00", CH, "Millwall", "Burnley"),
-  makeFixture(18, "Sat 28 Nov 2026, 15:00", CH, "Queens Park Rangers", "Sheffield United"),
-  makeFixture(19, "Sat 28 Nov 2026, 15:00", CH, "West Bromwich Albion", "Bristol City"),
-  makeFixture(20, "Sat 28 Nov 2026, 15:00", CH, "West Ham United", "Stoke City"),
-  makeFixture(21, "Sat 28 Nov 2026, 15:00", CH, "Wrexham", "Portsmouth"),
-  makeFixture(22, "Sun 29 Nov 2026, 12:00", CH, "Swansea City", "Cardiff City")
+  ["Coventry City", "Ipswich Town"],
+  ["Chelsea", "Crystal Palace"],
+  ["Hull City", "Nottingham Forest"],
+  ["Liverpool", "Sunderland"],
+  ["Manchester City", "Leeds United"],
+  ["AFC Bournemouth", "Brighton & Hove Albion"],
+  ["Aston Villa", "Everton"],
+  ["Brentford", "Arsenal"],
+  ["Newcastle United", "Manchester United"],
+  ["Tottenham Hotspur", "Fulham"],
+  ["Chelsea", "Liverpool"],
+  ["Aston Villa", "Crystal Palace"],
+  ["AFC Bournemouth", "Hull City"],
+  ["Manchester United", "Coventry City"],
+  ["Leeds United", "Ipswich Town"],
+  ["Nottingham Forest", "Brighton & Hove Albion"],
+  ["Brentford", "Manchester City"],
+  ["Everton", "Fulham"],
+  ["Newcastle United", "Sunderland"],
+  ["Tottenham Hotspur", "Arsenal"]
 ];
 
-const homePage = document.getElementById("homePage");
-const predictionsPage = document.getElementById("predictionsPage");
-const startGameBtn = document.getElementById("startGameBtn");
-const premierLeagueBtn = document.getElementById("premierLeagueBtn");
-const dreamTeamBtn = document.getElementById("dreamTeamBtn");
-const backHomeBtn = document.getElementById("backHomeBtn");
-const fixturesContainer = document.getElementById("fixturesContainer");
-const submitPredictionsBtn = document.getElementById("submitPredictionsBtn");
-const homeLeaderboardPreview = document.getElementById("homeLeaderboardPreview");
-const homeFixturesPreview = document.getElementById("homeFixturesPreview");
+const getElement = id => document.getElementById(id);
+
+const homePage = getElement("homePage");
+const predictionsPage = getElement("predictionsPage");
+const startGameBtn = getElement("startGameBtn");
+const submitPredictionsBtn = getElement("submitPredictionsBtn");
+const fixturesContainer = getElement("fixturesContainer");
+const homeLeaderboardPreview = getElement("homeLeaderboardPreview");
+const homeFixturesPreview = getElement("homeFixturesPreview");
+const countdownBox = getElement("weekOneCountdown");
+const leaderboardPage = "leaderboard.html";
+
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23"
+});
 
 let checkingEntry = false;
 let submittingEntry = false;
-let homeLiveResults = {};
+let refreshingHome = false;
 
-function fixtureIsLocked(fixture) {
-  return roundClosed ||
-    Date.now() >= new Date(fixture.kickoff).getTime();
+function fixtureIsLocked(fixture, now = Date.now()) {
+  return roundClosed || now >= fixture.kickoff;
 }
 
-function predictionsAreClosed() {
-  return roundClosed || fixtures.every(fixtureIsLocked);
+function predictionsAreClosed(now = Date.now()) {
+  return fixtures.every(fixture => fixtureIsLocked(fixture, now));
 }
 
 function getPredictionRef(username) {
   const cleanUsername = username.trim().toLowerCase().replace(/\s+/g, "-");
   const cleanRound = currentRound.toLowerCase().replace(/\s+/g, "-");
 
-  return doc(
-    db,
-    "scorecast24_predictions",
-    `${cleanUsername}-${cleanRound}`
-  );
+  return doc(db, "scorecast24_predictions", `${cleanUsername}-${cleanRound}`);
 }
 
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+function getUsername() {
+  const username = localStorage.getItem("scorecast24Username");
+  if (username && username.trim().length >= 2) return username;
+
+  window.location.href = "username.html";
+  return null;
 }
 
-function showHome() {
-  homePage?.classList.remove("hidden");
-  predictionsPage?.classList.add("hidden");
+function showPredictions(show = true) {
+  homePage?.classList.toggle("hidden", show);
+  predictionsPage?.classList.toggle("hidden", !show);
 }
 
-function showPredictions() {
-  homePage?.classList.add("hidden");
-  predictionsPage?.classList.remove("hidden");
+function finishEntry(message) {
+  localStorage.setItem(submittedStorageKey, "true");
+  alert(message);
+  window.location.href = leaderboardPage;
 }
 
-backHomeBtn?.addEventListener("click", showHome);
-
-function updateFixtureLocks() {
+function updateFixtureLocks(now) {
   if (!fixturesContainer) return;
 
   for (const fixture of fixtures) {
-    const card = fixturesContainer.querySelector(
-      `[data-fixture-id="${fixture.id}"]`
-    );
+    if (!fixtureIsLocked(fixture, now)) continue;
 
-    if (!card || !fixtureIsLocked(fixture)) continue;
+    const card = fixturesContainer.querySelector(`[data-fixture-id="${fixture.id}"]`);
+    if (!card || card.dataset.locked) continue;
+
+    card.dataset.locked = "true";
 
     card.querySelectorAll(".score-input").forEach(input => {
       input.disabled = true;
@@ -169,205 +154,148 @@ function updateFixtureLocks() {
       input.placeholder = "—";
     });
 
-    const label = card.querySelector(".fixture-date");
-
-    if (label && !label.dataset.locked) {
-      label.append(" · 🔒 Predictions closed");
-      label.dataset.locked = "true";
-    }
+    card.querySelector(".fixture-date").append(" · 🔒 Predictions closed");
   }
 }
 
 function renderFixtures() {
   if (!fixturesContainer) return;
 
-  fixturesContainer.innerHTML = "";
+  const heading = document.createElement("h2");
+  heading.textContent = "Week 14 Fixtures — 11–14 December";
+  heading.style.textAlign = "center";
+  heading.style.margin = "25px 0 15px";
+  fixturesContainer.replaceChildren(heading);
 
-  fixtures.forEach(fixture => {
-
-    if (fixture.id === "1" || fixture.id === "11") {
-      const heading = document.createElement("h2");
-
-      heading.textContent = fixture.id === "1"
-        ? "Midweek Fixtures — 1–3 December"
-        : "Weekend Fixtures — 5–6 December";
-
-      heading.style.textAlign = "center";
-      heading.style.margin = "25px 0 15px";
-
-      fixturesContainer.appendChild(heading);
-    }
-
+  for (const fixture of fixtures) {
     const card = document.createElement("div");
-
     card.className = "fixture-card";
     card.dataset.fixtureId = fixture.id;
 
     card.innerHTML = `
       <div class="fixture-teams">
-        <div class="team-name">${escapeHtml(fixture.home)}</div>
+        <div class="team-name"></div>
         <input class="score-input" type="number" min="0"
                id="home-${fixture.id}" placeholder="0">
         <div class="vs">v</div>
         <input class="score-input" type="number" min="0"
                id="away-${fixture.id}" placeholder="0">
-        <div class="team-name">${escapeHtml(fixture.away)}</div>
+        <div class="team-name"></div>
       </div>
-      <div class="fixture-date">
-        ${escapeHtml(fixture.date)} · ${escapeHtml(fixture.group)}
-      </div>
+      <div class="fixture-date"></div>
     `;
 
+    const [homeTeam, awayTeam] = card.querySelectorAll(".team-name");
+    homeTeam.textContent = fixture.home;
+    awayTeam.textContent = fixture.away;
+
+    card.querySelector(".fixture-date").textContent =
+      `${dateFormat.format(fixture.kickoff)} · ${fixture.group}`;
+
     fixturesContainer.appendChild(card);
-  });
+  }
 
-  updateFixtureLocks();
+  updateFixtureLocks(Date.now());
 }
 
-async function hasAlreadySubmitted(predictionRef) {
-  const predictionSnap = await getDoc(predictionRef);
-  return predictionSnap.exists();
-}
-
-function entryCheckTimeout(ms = 12000) {
-  return new Promise((_, reject) => {
-    setTimeout(
-      () => reject(new Error("Entry check timed out")),
-      ms
-    );
-  });
-}
-
-function redirectToExistingEntry() {
-  localStorage.setItem(submittedStorageKey, "true");
-
-  alert("You have already submitted predictions for Week 13.");
-
-  window.location.href = "leaderboard.html";
-}
-
-function getPredictionsFromPage() {
+function readPredictions(now) {
   const predictions = [];
 
   for (const fixture of fixtures) {
-
-    if (fixtureIsLocked(fixture)) {
-      predictions.push({
-        fixtureId: fixture.id,
-        home: fixture.home,
-        away: fixture.away,
-        predictedHome: null,
-        predictedAway: null,
-        void: true
-      });
-
-      continue;
-    }
-
-    const homeInput = document.getElementById(`home-${fixture.id}`);
-    const awayInput = document.getElementById(`away-${fixture.id}`);
-
-    if (!homeInput || !awayInput) {
-      alert("The prediction form could not be read.");
-      return null;
-    }
-
-    if (homeInput.value === "" || awayInput.value === "") {
-      alert(`Please enter a score for ${fixture.home} v ${fixture.away}`);
-      return null;
-    }
-
-    const predictedHome = Number(homeInput.value);
-    const predictedAway = Number(awayInput.value);
-
-    if (
-      !Number.isInteger(predictedHome) ||
-      !Number.isInteger(predictedAway) ||
-      predictedHome < 0 ||
-      predictedAway < 0
-    ) {
-      alert(`Please enter valid non-negative whole-number scores for ${fixture.home} v ${fixture.away}`);
-      return null;
-    }
-
-    predictions.push({
+    const prediction = {
       fixtureId: fixture.id,
       home: fixture.home,
       away: fixture.away,
-      predictedHome,
-      predictedAway,
-      void: false
-    });
+      predictedHome: null,
+      predictedAway: null,
+      void: fixtureIsLocked(fixture, now)
+    };
+
+    if (!prediction.void) {
+      const home = getElement(`home-${fixture.id}`)?.valueAsNumber;
+      const away = getElement(`away-${fixture.id}`)?.valueAsNumber;
+
+      if (
+        !Number.isSafeInteger(home) ||
+        !Number.isSafeInteger(away) ||
+        home < 0 ||
+        away < 0
+      ) {
+        alert(`Enter two non-negative whole-number scores for ${fixture.home} v ${fixture.away}.`);
+        return null;
+      }
+
+      prediction.predictedHome = home;
+      prediction.predictedAway = away;
+    }
+
+    predictions.push(prediction);
   }
 
   return predictions;
 }
 
+async function checkEntry(ref) {
+  let timeout;
+
+  try {
+    const snapshot = await Promise.race([
+      getDoc(ref),
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error("Entry check timed out")), 12000);
+      })
+    ]);
+
+    return snapshot.exists();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+getElement("backHomeBtn")?.addEventListener("click", () => showPredictions(false));
+
 startGameBtn?.addEventListener("click", async () => {
   if (checkingEntry || !requireLogin()) return;
 
   if (predictionsAreClosed()) {
-    alert(`${currentRound} predictions are now closed.`);
+    alert("Week 14 predictions are now closed.");
     return;
   }
 
-  const username = localStorage.getItem("scorecast24Username");
-
-  if (!username || username.trim().length < 2) {
-    window.location.href = "username.html";
-    return;
-  }
+  const username = getUsername();
+  if (!username) return;
 
   checkingEntry = true;
-  startGameBtn.disabled = true;
-  startGameBtn.textContent = "Checking your entry...";
+  updatePredictionsCountdown();
 
   try {
-    const alreadySubmitted = await Promise.race([
-      hasAlreadySubmitted(getPredictionRef(username)),
-      entryCheckTimeout()
-    ]);
-
-    if (alreadySubmitted) {
-      redirectToExistingEntry();
+    if (await checkEntry(getPredictionRef(username))) {
+      finishEntry("You have already submitted predictions for Week 14.");
       return;
     }
 
     if (predictionsAreClosed()) {
-      alert("Week 13 predictions have now closed.");
+      alert("Week 14 predictions are now closed.");
       return;
     }
 
     alert(
-      "IMPORTANT — WEEK 13\n\n" +
-      "As there are no Championship fixtures in this period, " +
-      "Week 13 combines two rounds of Premier League matches " +
-      "into one competition.\n\n" +
-      "There are 20 matches across the midweek and weekend fixtures " +
-      "from 1–6 December.\n\n" +
-      "Each fixture closes at its individual kick-off time. " +
-      "Late entrants can still predict the remaining matches, " +
-      "but missed fixtures will be void.\n\n" +
-      "Please remember that you can only submit one entry, " +
-      "so enter all your available predictions together."
+      "WEEK 14 — 11–14 DECEMBER\n\n" +
+      "Bolton Wanderers v Wrexham closes at 8pm on Friday 11 December. " +
+      "Every other match stays open until its own kick-off.\n\n" +
+      "You can submit one entry. Fixtures that have kicked off are void for new entries."
     );
 
     if (predictionsAreClosed()) {
-      alert("Week 13 predictions have now closed.");
+      alert("Week 14 predictions are now closed.");
       return;
     }
 
     renderFixtures();
     showPredictions();
-
   } catch (error) {
     console.error("Entry check failed:", error);
-
-    alert(
-      "We could not check your existing entry. " +
-      "Please check your connection and try again."
-    );
-
+    alert("We could not check your existing entry. Please check your connection and try again.");
   } finally {
     checkingEntry = false;
     updatePredictionsCountdown();
@@ -377,90 +305,67 @@ startGameBtn?.addEventListener("click", async () => {
 submitPredictionsBtn?.addEventListener("click", async () => {
   if (submittingEntry) return;
 
-  if (predictionsAreClosed()) {
-    alert(`${currentRound} predictions are now closed.`);
+  const now = Date.now();
+
+  if (predictionsAreClosed(now)) {
+    alert("Week 14 predictions are now closed.");
     return;
   }
 
-  const username = localStorage.getItem("scorecast24Username");
+  const username = getUsername();
+  if (!username) return;
 
-  if (!username || username.trim().length < 2) {
-    alert("Please create your ScoreCast24 username first.");
-    window.location.href = "username.html";
-    return;
-  }
+  const enteredPredictions = readPredictions(now);
+  if (!enteredPredictions) return;
 
   submittingEntry = true;
-  submitPredictionsBtn.disabled = true;
-  submitPredictionsBtn.textContent = "Checking entry...";
+  submitPredictionsBtn.textContent = "Submitting...";
+  updatePredictionsCountdown();
 
   try {
-    const predictionRef = getPredictionRef(username);
+    const ref = getPredictionRef(username);
 
-    if (await hasAlreadySubmitted(predictionRef)) {
-      redirectToExistingEntry();
-      return;
-    }
+    const outcome = await runTransaction(db, async transaction => {
+      const entry = await transaction.get(ref);
+      if (entry.exists()) return "existing";
 
-    if (predictionsAreClosed()) {
-      alert("Week 13 predictions have now closed.");
-      return;
-    }
+      // Recheck kick-off times after the read and on any transaction retry.
+      const checkedAt = Date.now();
+      const predictions = enteredPredictions.map((prediction, index) => {
+        if (!fixtureIsLocked(fixtures[index], checkedAt)) return prediction;
 
-    const predictions = getPredictionsFromPage();
+        return {
+          ...prediction,
+          predictedHome: null,
+          predictedAway: null,
+          void: true
+        };
+      });
 
-    if (!predictions) return;
+      if (predictions.every(prediction => prediction.void)) return "closed";
 
-    if (predictionsAreClosed()) {
-      alert("Week 13 predictions have now closed.");
-      return;
-    }
+      transaction.set(ref, {
+        username,
+        predictions,
+        round: currentRound,
+        submittedAt: serverTimestamp(),
+        status: "Score pending match results",
+        points: null
+      });
 
-    if (!predictions.some(prediction => !prediction.void)) {
-      alert("There are no remaining fixtures available.");
-      return;
-    }
-
-    submitPredictionsBtn.textContent = "Submitting...";
-
-    // Recheck kick-off times immediately before submission.
-
-    for (const prediction of predictions) {
-      const fixture = fixtures.find(
-        item => item.id === prediction.fixtureId
-      );
-
-      if (fixture && fixtureIsLocked(fixture)) {
-        prediction.predictedHome = null;
-        prediction.predictedAway = null;
-        prediction.void = true;
-      }
-    }
-
-    if (!predictions.some(prediction => !prediction.void)) {
-      alert("All remaining fixtures have now closed.");
-      return;
-    }
-
-    await setDoc(predictionRef, {
-      username,
-      predictions,
-      round: currentRound,
-      submittedAt: serverTimestamp(),
-      status: "Score pending match results",
-      points: null
+      return "submitted";
     });
 
-    localStorage.setItem(submittedStorageKey, "true");
-
-    alert("Week 13 predictions submitted!");
-
-    window.location.href = "leaderboard.html";
-
+    if (outcome === "closed") {
+      alert("All remaining fixtures have now closed.");
+    } else {
+      finishEntry(outcome === "existing"
+        ? "You have already submitted predictions for Week 14."
+        : "Week 14 predictions submitted!");
+    }
   } catch (error) {
     console.error("Submission failed:", error);
     alert("Submission failed:\n\n" + error.message);
-
   } finally {
     submittingEntry = false;
     submitPredictionsBtn.textContent = "Submit Predictions";
@@ -468,59 +373,13 @@ submitPredictionsBtn?.addEventListener("click", async () => {
   }
 });
 
-premierLeagueBtn?.addEventListener("click", () => {
-  if (!requireLogin()) return;
-  window.location.href = "index2.html";
+getElement("premierLeagueBtn")?.addEventListener("click", () => {
+  if (requireLogin()) window.location.href = "index2.html";
 });
 
-dreamTeamBtn?.addEventListener("click", () => {
+getElement("dreamTeamBtn")?.addEventListener("click", () => {
   if (!requireLogin()) return;
 });
-
-async function loadHomeLiveResults() {
-  const resultsQuery = query(
-    collection(db, "scorecast24_results"),
-    where("round", "==", homePreviewRound)
-  );
-
-  const resultsSnap = await getDocs(resultsQuery);
-  const finishedStatuses = new Set(["FT", "AET", "PEN"]);
-  const liveResults = {};
-
-  resultsSnap.forEach(docSnap => {
-    const data = docSnap.data();
-    const fixtureId = String(data.fixtureId || "").trim();
-
-    if (!fixtureId) return;
-
-    const status = String(data.status || "").trim().toUpperCase();
-    const isFinished = finishedStatuses.has(status);
-
-    liveResults[fixtureId] = {
-      homeScore: isFinished ? data.homeScore ?? null : null,
-      awayScore: isFinished ? data.awayScore ?? null : null,
-      status
-    };
-  });
-
-  homeLiveResults = liveResults;
-}
-
-function getHomeRoundResults() {
-  const manualResults = resultsByRound[homePreviewRound] || {};
-  const mergedResults = { ...homeLiveResults };
-
-  Object.entries(manualResults).forEach(([fixtureId, result]) => {
-    if (
-      (result?.homeScore != null && result?.awayScore != null) ||
-      !(fixtureId in mergedResults)
-    ) {
-      mergedResults[fixtureId] = result;
-    }
-  });
-
-  return mergedResults;
-}
 
 function getResultType(home, away) {
   if (home > away) return "home";
@@ -529,14 +388,10 @@ function getResultType(home, away) {
 }
 
 function calculatePoints(prediction, result) {
-  if (prediction.void === true) return null;
-
   if (
+    prediction.void === true ||
     prediction.predictedHome == null ||
-    prediction.predictedAway == null
-  ) return null;
-
-  if (
+    prediction.predictedAway == null ||
     result?.homeScore == null ||
     result?.awayScore == null
   ) return null;
@@ -546,286 +401,257 @@ function calculatePoints(prediction, result) {
   const realHome = Number(result.homeScore);
   const realAway = Number(result.awayScore);
 
-  if (
-    predictedHome === realHome &&
-    predictedAway === realAway
-  ) return 5;
+  if (predictedHome === realHome && predictedAway === realAway) return 5;
 
-  const predictedResult = getResultType(predictedHome, predictedAway);
   const actualResult = getResultType(realHome, realAway);
 
-  if (predictedResult !== actualResult) return 0;
+  if (getResultType(predictedHome, predictedAway) !== actualResult) return 0;
   if (actualResult === "draw") return 3;
   if (actualResult === "away") return 2;
 
   return 1;
 }
 
-async function renderHomeLeaderboardPreview() {
+function previewRow(container, label, value, points = false, clickable = false) {
+  const row = document.createElement("div");
+  row.className = "preview-row";
+
+  const left = document.createElement("span");
+  const right = document.createElement("span");
+
+  left.textContent = label;
+  right.textContent = value;
+
+  if (points) right.className = "preview-points";
+
+  if (clickable) {
+    row.style.cursor = "pointer";
+    row.addEventListener("click", () => {
+      window.location.href = leaderboardPage;
+    });
+  }
+
+  row.append(left, right);
+  container.appendChild(row);
+}
+
+function getHomeRoundResults(snapshot) {
+  const finishedStatuses = new Set(["FT", "AET", "PEN"]);
+  const results = {};
+
+  snapshot?.forEach(docSnap => {
+    const data = docSnap.data();
+    const fixtureId = String(data.fixtureId ?? "").trim();
+    const status = String(data.status ?? "").trim().toUpperCase();
+
+    if (fixtureId && finishedStatuses.has(status)) {
+      results[fixtureId] = data;
+    }
+  });
+
+  for (const [id, result] of Object.entries(resultsByRound[homePreviewRound] || {})) {
+    if (result?.homeScore != null && result?.awayScore != null) {
+      results[id] = result;
+    }
+  }
+
+  return results;
+}
+
+function renderHomeLeaderboardPreview(snapshot, results) {
   if (!homeLeaderboardPreview) return;
 
-  homeLeaderboardPreview.innerHTML = "Loading standings...";
+  const rows = [];
+
+  snapshot.forEach(docSnap => {
+    const data = docSnap.data();
+    const predictions = Array.isArray(data.predictions) ? data.predictions : [];
+
+    let points = null;
+    let exactScores = 0;
+
+    for (const prediction of predictions) {
+      const score = calculatePoints(prediction, results[String(prediction.fixtureId)]);
+      if (score === null) continue;
+
+      points = (points ?? 0) + score;
+      if (score === 5) exactScores += 1;
+    }
+
+    rows.push({
+      username: data.username || "?????",
+      points,
+      exactScores,
+      submittedAt: data.submittedAt?.toMillis?.() ??
+        (typeof data.submittedAt?.seconds === "number"
+          ? data.submittedAt.seconds * 1000
+          : Infinity)
+    });
+  });
+
+  rows.sort((a, b) =>
+    (b.points ?? -1) - (a.points ?? -1) ||
+    b.exactScores - a.exactScores ||
+    a.submittedAt - b.submittedAt ||
+    a.username.localeCompare(b.username)
+  );
+
+  homeLeaderboardPreview.replaceChildren();
+
+  if (!rows.length) {
+    previewRow(homeLeaderboardPreview, "No Week 13 entries", "Pending", true);
+    return;
+  }
+
+  rows.slice(0, 3).forEach((row, index) => {
+    previewRow(
+      homeLeaderboardPreview,
+      `${index + 1}. ${row.username}`,
+      row.points == null ? "Pending" : `${row.points} pts`,
+      true,
+      true
+    );
+  });
+}
+
+function renderHomeFixturesPreview(results) {
+  if (!homeFixturesPreview) return;
+
+  homeFixturesPreview.replaceChildren();
+  let shown = 0;
+
+  for (let index = homePreviewFixtures.length - 1; index >= 0 && shown < 3; index -= 1) {
+    const result = results[String(index + 1)];
+    if (result?.homeScore == null || result?.awayScore == null) continue;
+
+    const [home, away] = homePreviewFixtures[index];
+
+    previewRow(
+      homeFixturesPreview,
+      `${home} ${result.homeScore}-${result.awayScore} ${away}`,
+      shown === 0 ? "Latest" : "›",
+      false,
+      true
+    );
+
+    shown += 1;
+  }
+
+  if (!shown) previewRow(homeFixturesPreview, "No results yet", "—");
+}
+
+async function refreshHomeLiveData() {
+  if (refreshingHome || (!homeLeaderboardPreview && !homeFixturesPreview)) return;
+
+  refreshingHome = true;
 
   try {
+    const resultsQuery = query(
+      collection(db, "scorecast24_results"),
+      where("round", "==", homePreviewRound)
+    );
     const predictionsQuery = query(
       collection(db, "scorecast24_predictions"),
       where("round", "==", homePreviewRound)
     );
+    const [results, entries] = await Promise.allSettled([
+      getDocs(resultsQuery),
+      homeLeaderboardPreview ? getDocs(predictionsQuery) : null
+    ]);
 
-    const predictionsSnap = await getDocs(predictionsQuery);
-    const roundResults = getHomeRoundResults();
-    const rows = [];
-
-    predictionsSnap.forEach(docSnap => {
-      const data = docSnap.data();
-
-      let totalPoints = 0;
-      let exactScores = 0;
-      let hasScoredFixture = false;
-
-      if (Array.isArray(data.predictions)) {
-        data.predictions.forEach(prediction => {
-          const points = calculatePoints(
-            prediction,
-            roundResults[String(prediction.fixtureId)]
-          );
-
-          if (points !== null) {
-            totalPoints += points;
-            hasScoredFixture = true;
-
-            if (points === 5) exactScores += 1;
-          }
-        });
-      }
-
-      rows.push({
-        username: data.username || "?????",
-        points: hasScoredFixture ? totalPoints : null,
-        exactScores,
-        submittedAtMillis: data.submittedAt?.toMillis
-          ? data.submittedAt.toMillis()
-          : (
-              typeof data.submittedAt?.seconds === "number"
-                ? data.submittedAt.seconds * 1000
-                : null
-            )
-      });
-    });
-
-    if (rows.length === 0) {
-      homeLeaderboardPreview.innerHTML = `
-        <div class="preview-row">
-          <span>No Week 12 entries</span>
-          <span class="preview-points">Pending</span>
-        </div>
-      `;
-      return;
+    if (results.status === "rejected") {
+      console.error("Home results failed:", results.reason);
     }
 
-    rows.sort((a, b) =>
-      (b.points ?? -1) - (a.points ?? -1) ||
-      b.exactScores - a.exactScores ||
-      (a.submittedAtMillis ?? Infinity) -
-      (b.submittedAtMillis ?? Infinity) ||
-      a.username.localeCompare(b.username)
-    );
+    const roundResults = getHomeRoundResults(results.value);
+    renderHomeFixturesPreview(roundResults);
 
-    homeLeaderboardPreview.innerHTML = "";
-
-    rows.slice(0, 3).forEach((row, index) => {
-      const div = document.createElement("div");
-
-      div.className = "preview-row";
-      div.style.cursor = "pointer";
-
-      div.innerHTML = `
-        <span>${index + 1}. ${escapeHtml(row.username)}</span>
-        <span class="preview-points">
-          ${row.points == null ? "Pending" : `${row.points} pts`}
-        </span>
-      `;
-
-      div.addEventListener("click", () => {
-        window.location.href = "leaderboard.html";
-      });
-
-      homeLeaderboardPreview.appendChild(div);
-    });
-
-  } catch (error) {
-    console.error("Home leaderboard preview failed:", error);
-    showHomeLeaderboardError();
+    if (entries.status === "fulfilled") {
+      renderHomeLeaderboardPreview(entries.value, roundResults);
+    } else {
+      console.error("Home leaderboard failed:", entries.reason);
+      homeLeaderboardPreview.replaceChildren();
+      previewRow(homeLeaderboardPreview, "Could not load", "—", true);
+    }
+  } finally {
+    refreshingHome = false;
   }
 }
 
-function showHomeLeaderboardError() {
-  if (!homeLeaderboardPreview) return;
-
-  homeLeaderboardPreview.innerHTML = `
-    <div class="preview-row">
-      <span>Could not load</span>
-      <span class="preview-points">—</span>
-    </div>
-  `;
-}
-
-function renderHomeFixturesPreview() {
-  if (!homeFixturesPreview) return;
-
-  homeFixturesPreview.innerHTML = "";
-
-  const roundResults = getHomeRoundResults();
-
-  const latestResults = homePreviewFixtures
-    .map(fixture => ({
-      ...fixture,
-      homeScore: roundResults[fixture.id]?.homeScore,
-      awayScore: roundResults[fixture.id]?.awayScore
-    }))
-    .filter(fixture =>
-      fixture.homeScore != null &&
-      fixture.awayScore != null
-    )
-    .sort((a, b) => Number(b.id) - Number(a.id))
-    .slice(0, 3);
-
-  if (latestResults.length === 0) {
-    homeFixturesPreview.innerHTML = `
-      <div class="preview-row">
-        <span>No results yet</span>
-        <span>—</span>
-      </div>
-    `;
-    return;
-  }
-
-  latestResults.forEach((fixture, index) => {
-    const div = document.createElement("div");
-
-    div.className = "preview-row";
-    div.style.cursor = "pointer";
-
-    div.innerHTML = `
-      <span>
-        ${escapeHtml(fixture.home)}
-        ${escapeHtml(fixture.homeScore)}-${escapeHtml(fixture.awayScore)}
-        ${escapeHtml(fixture.away)}
-      </span>
-      <span>${index === 0 ? "Latest" : "›"}</span>
-    `;
-
-    div.addEventListener("click", () => {
-      window.location.href = "leaderboard.html";
-    });
-
-    homeFixturesPreview.appendChild(div);
-  });
-}
-
-const menuToggle = document.getElementById("menuToggle");
-const dropdownMenu = document.getElementById("dropdownMenu");
+const menuToggle = getElement("menuToggle");
+const dropdownMenu = getElement("dropdownMenu");
 
 if (menuToggle && dropdownMenu) {
-  menuToggle.addEventListener("click", () => {
-    dropdownMenu.classList.toggle("hidden");
-  });
+  menuToggle.addEventListener("click", () => dropdownMenu.classList.toggle("hidden"));
 
   document.addEventListener("click", event => {
-    if (
-      !menuToggle.contains(event.target) &&
-      !dropdownMenu.contains(event.target)
-    ) {
+    if (!menuToggle.contains(event.target) && !dropdownMenu.contains(event.target)) {
       dropdownMenu.classList.add("hidden");
     }
   });
 }
 
 function updatePredictionsCountdown() {
-  const countdownBox = document.getElementById("weekOneCountdown");
-
-  const closed = predictionsAreClosed();
-
-  const remainingFixtures = fixtures.filter(
-    fixture => !fixtureIsLocked(fixture)
-  ).length;
-
-  const lockedFixtures = fixtures.length - remainingFixtures;
+  const now = Date.now();
+  const remaining = fixtures.filter(fixture => !fixtureIsLocked(fixture, now)).length;
+  const closed = remaining === 0;
+  const locked = fixtures.length - remaining;
 
   if (countdownBox) {
     countdownBox.innerHTML = closed
-      ? "<strong>Week Thirteen predictions are now closed.</strong>"
+      ? "<strong>Week 14 predictions are now closed.</strong>"
       : `
-        <strong>Week Thirteen predictions are now open!</strong>
-        <br><br>
-        Special double Premier League round:
-        1–6 December 2026.
-        <br><br>
-        Predict ${remainingFixtures === 20
-          ? "all 20"
-          : `the remaining ${remainingFixtures}`}
-        Premier League matches.
-        <br><br>
+        <strong>Week 14 predictions are now open!</strong><br><br>
+        11–14 December 2026 · Premier League and Championship<br><br>
+        ${locked === 0
+          ? "Bolton Wanderers v Wrexham opens the round on Friday at 8pm."
+          : `${remaining} ${remaining === 1 ? "fixture remains" : "fixtures remain"} open.`}<br>
         <strong>Each match closes at kick-off.</strong>
-        <br>
-        Late entries are welcome.
-        ${lockedFixtures > 0
-          ? `<br><br>${lockedFixtures} fixtures are now locked and void for new entries.`
+        ${locked > 0
+          ? `<br>${locked} ${locked === 1 ? "fixture is" : "fixtures are"} void for new entries.`
           : ""}
       `;
   }
 
   if (startGameBtn) {
     startGameBtn.disabled = closed || checkingEntry;
-
-    if (!checkingEntry || closed) {
-      startGameBtn.textContent = closed
-        ? "Predictions Closed"
-        : "Submit Your Score Predictions Now!";
-    }
+    startGameBtn.textContent = closed
+      ? "Predictions Closed"
+      : checkingEntry ? "Checking your entry..." : "Submit Your Score Predictions Now!";
   }
 
   if (submitPredictionsBtn) {
     submitPredictionsBtn.disabled = closed || submittingEntry;
   }
 
-  updateFixtureLocks();
+  updateFixtureLocks(now);
 }
 
 let deferredPrompt;
+const installBtn = getElement("installBtn");
 
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   deferredPrompt = event;
-
-  const installBtn = document.getElementById("installBtn");
-
-  if (!installBtn) return;
-
-  installBtn.style.display = "block";
-
-  installBtn.addEventListener("click", async () => {
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    installBtn.style.display = "none";
-  }, { once: true });
+  if (installBtn) installBtn.style.display = "block";
 });
 
-async function refreshHomeLiveData() {
-  try {
-    await loadHomeLiveResults();
-    await renderHomeLeaderboardPreview();
-    renderHomeFixturesPreview();
+installBtn?.addEventListener("click", async () => {
+  if (!deferredPrompt) return;
 
-  } catch (error) {
-    console.error("Home live update failed:", error);
-    showHomeLeaderboardError();
-  }
+  const prompt = deferredPrompt;
+  deferredPrompt = null;
+  installBtn.style.display = "none";
+  await prompt.prompt();
+});
+
+showPredictions(false);
+updatePredictionsCountdown();
+
+if (homeLeaderboardPreview) {
+  homeLeaderboardPreview.textContent = "Loading standings...";
 }
 
-showHome();
-updatePredictionsCountdown();
 refreshHomeLiveData();
 
 setInterval(updatePredictionsCountdown, 1000);

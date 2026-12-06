@@ -1,37 +1,19 @@
-console.log("leaderboard.js loaded English League v16");
-
 import { db } from "./firebase.js?v=107";
-
 import {
   collection,
   getDocs
 } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
-
 import { resultsByRound } from "./results.js?v=5";
 
-/* =====================================================
-   PAGE ELEMENTS
-===================================================== */
+console.log("leaderboard.js loaded English League v17");
 
-const leaderboardContainer =
-  document.getElementById("leaderboardContainer");
-
+const leaderboardContainer = document.getElementById("leaderboardContainer");
 const weekLeaderboardTab =
   document.getElementById("weekLeaderboardTab") ||
   document.getElementById("groupStageTotalTab");
-
-const seasonLeaderboardTab =
-  document.getElementById("seasonLeaderboardTab");
-
-const weekSelectorContainer =
-  document.getElementById("weekSelectorContainer");
-
-const weekSelector =
-  document.getElementById("weekSelector");
-
-/* =====================================================
-   ROUNDS AND DEFAULT VIEW
-===================================================== */
+const seasonLeaderboardTab = document.getElementById("seasonLeaderboardTab");
+const weekSelectorContainer = document.getElementById("weekSelectorContainer");
+const weekSelector = document.getElementById("weekSelector");
 
 const englishLeagueRounds = [
   {
@@ -58,7 +40,7 @@ const englishLeagueRounds = [
     storedRound: "English League Week Four",
     resultsRound: "English League Week 3"
   },
-  ...[4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(week => ({
+  ...[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(week => ({
     id: `English League Week ${week}`,
     label: `Week ${week}`,
     storedRound: `English League Week ${week}`,
@@ -66,24 +48,20 @@ const englishLeagueRounds = [
   }))
 ];
 
-const currentRound = "English League Week 13";
-const currentLeaderboardRound = "English League Week 12";
+// Week 14 is open for predictions. Week 13 is the default standings view.
+const currentRound = "English League Week 14";
+const currentLeaderboardRound = "English League Week 13";
 
 let selectedRound = currentLeaderboardRound;
 let activeLeaderboard = "week";
-
 let predictionDocuments = [];
 let liveResultsByRound = {};
-let weekLeaderboardRows = [];
-let seasonLeaderboardRows = [];
+let loading = false;
+let hasLoaded = false;
 
 const myUsername = normaliseUsername(
   localStorage.getItem("scorecast24Username")
 );
-
-/* =====================================================
-   HELPERS
-===================================================== */
 
 function normaliseUsername(username) {
   return String(username || "").trim().toLowerCase();
@@ -100,29 +78,10 @@ function escapeHtml(value) {
 
 function timestampToMillis(timestamp) {
   if (!timestamp) return null;
-
-  if (typeof timestamp.toMillis === "function") {
-    return timestamp.toMillis();
-  }
-
-  if (timestamp instanceof Date) {
-    return timestamp.getTime();
-  }
-
-  if (typeof timestamp.seconds === "number") {
-    return timestamp.seconds * 1000;
-  }
-
+  if (typeof timestamp.toMillis === "function") return timestamp.toMillis();
+  if (timestamp instanceof Date) return timestamp.getTime();
+  if (typeof timestamp.seconds === "number") return timestamp.seconds * 1000;
   return null;
-}
-
-function timeoutPromise(ms) {
-  return new Promise((_, reject) => {
-    setTimeout(
-      () => reject(new Error("Leaderboard load timed out")),
-      ms
-    );
-  });
 }
 
 function getRoundNumber(roundId) {
@@ -131,270 +90,235 @@ function getRoundNumber(roundId) {
 }
 
 function getRoundConfig(roundId) {
-  return englishLeagueRounds.find(round => round.id === roundId) || null;
-}
-
-function getRoundLabel(roundId) {
-  return getRoundConfig(roundId)?.label || roundId;
+  return englishLeagueRounds.find(round => round.id === roundId);
 }
 
 function getLogicalRoundFromStoredRound(storedRound) {
-  const round = englishLeagueRounds.find(
-    item => item.storedRound === storedRound || item.id === storedRound
-  );
-
-  return round?.id || null;
+  return englishLeagueRounds.find(
+    round => round.storedRound === storedRound || round.id === storedRound
+  )?.id;
 }
 
-/* =====================================================
-   LOAD PREDICTIONS AND RESULTS
-===================================================== */
+function buildWeekSelector() {
+  if (!weekSelector) return;
+
+  weekSelector.replaceChildren();
+
+  for (const round of [...englishLeagueRounds].reverse()) {
+    const option = document.createElement("option");
+    option.value = round.id;
+    option.textContent = round.label;
+    weekSelector.appendChild(option);
+  }
+
+  weekSelector.value = selectedRound;
+}
 
 async function loadPredictionDocuments() {
-  const snapshot = await Promise.race([
-    getDocs(collection(db, "scorecast24_predictions")),
-    timeoutPromise(12000)
-  ]);
-
-  predictionDocuments = [];
+  const snapshot = await getDocs(collection(db, "scorecast24_predictions"));
+  const entries = [];
 
   snapshot.forEach(docSnap => {
     const data = docSnap.data();
     const logicalRound = getLogicalRoundFromStoredRound(data.round);
-
     if (!logicalRound) return;
 
-    predictionDocuments.push({
+    entries.push({
       id: docSnap.id,
       username: data.username || "Unknown",
       round: data.round,
       logicalRound,
-      predictions: Array.isArray(data.predictions)
-        ? data.predictions
-        : [],
+      predictions: Array.isArray(data.predictions) ? data.predictions : [],
       submittedAtMillis: timestampToMillis(data.submittedAt)
     });
   });
 
-  console.log(
-    "Prediction documents loaded:",
-    predictionDocuments.length
-  );
+  return entries;
 }
 
 async function loadLiveResults() {
-  const snapshot = await getDocs(
-    collection(db, "scorecast24_results")
-  );
-
+  const snapshot = await getDocs(collection(db, "scorecast24_results"));
   const finishedStatuses = new Set(["FT", "AET", "PEN"]);
-  liveResultsByRound = {};
+  const results = Object.create(null);
 
   snapshot.forEach(docSnap => {
     const data = docSnap.data();
-    const round = String(data.round || "").trim();
-    const fixtureId = String(data.fixtureId || "").trim();
-
+    const round = String(data.round ?? "").trim();
+    const fixtureId = String(data.fixtureId ?? "").trim();
     if (!round || !fixtureId) return;
 
-    const status = String(data.status || "").trim().toUpperCase();
+    const status = String(data.status ?? "").trim().toUpperCase();
     const isFinished = finishedStatuses.has(status);
 
-    if (!liveResultsByRound[round]) {
-      liveResultsByRound[round] = {};
-    }
-
-    liveResultsByRound[round][fixtureId] = {
+    results[round] ??= Object.create(null);
+    results[round][fixtureId] = {
       homeScore: isFinished ? data.homeScore ?? null : null,
       awayScore: isFinished ? data.awayScore ?? null : null,
       status
     };
   });
+
+  return results;
 }
 
 function getResultsForLogicalRound(logicalRound) {
   const config = getRoundConfig(logicalRound);
-
   if (!config) return {};
 
-  const mergedResults = {
-    ...(liveResultsByRound[config.resultsRound] || {}),
-    ...(liveResultsByRound[logicalRound] || {})
+  const merged = {
+    ...liveResultsByRound[config.resultsRound],
+    ...liveResultsByRound[logicalRound]
   };
 
-  const staticResults = {
-    ...(resultsByRound[config.resultsRound] || {}),
-    ...(resultsByRound[logicalRound] || {})
+  const manual = {
+    ...resultsByRound[config.resultsRound],
+    ...resultsByRound[logicalRound]
   };
 
-  Object.entries(staticResults).forEach(([fixtureId, result]) => {
+  for (const [fixtureId, result] of Object.entries(manual)) {
     if (
       (result?.homeScore != null && result?.awayScore != null) ||
-      !(fixtureId in mergedResults)
+      !Object.hasOwn(merged, fixtureId)
     ) {
-      mergedResults[fixtureId] = result;
+      merged[fixtureId] = result;
     }
-  });
-
-  return mergedResults;
-}
-
-/* =====================================================
-   WEEK SELECTOR
-===================================================== */
-
-function buildWeekSelector() {
-  if (!weekSelector) return;
-
-  weekSelector.innerHTML = "";
-
-  [...englishLeagueRounds].reverse().forEach(round => {
-    const option = document.createElement("option");
-
-    option.value = round.id;
-    option.textContent = round.label;
-    option.selected = round.id === selectedRound;
-
-    weekSelector.appendChild(option);
-  });
-
-  weekSelector.value = selectedRound;
-}
-
-/* =====================================================
-   SCORING AND SORTING
-===================================================== */
-
-function calculateRoundStats(predictions = [], logicalRound) {
-  if (getRoundNumber(logicalRound) > getRoundNumber(currentRound)) {
-    return { points: null, exactScores: 0 };
   }
 
-  const roundResults = getResultsForLogicalRound(logicalRound);
+  return merged;
+}
 
-  let totalPoints = 0;
+function calculateRoundStats(predictions, roundResults) {
+  let points = null;
   let exactScores = 0;
-  let hasAnyResult = false;
 
-  predictions.forEach(prediction => {
-
-    // Fixtures missed by late entrants do not score.
-    if (prediction.void === true) return;
-
-    const fixtureId = String(prediction.fixtureId ?? "");
-    const result = roundResults[fixtureId];
-
+  for (const prediction of predictions) {
     if (
-      result?.homeScore == null ||
-      result?.awayScore == null ||
+      !prediction ||
+      prediction.void === true ||
       prediction.predictedHome == null ||
       prediction.predictedAway == null
-    ) {
-      return;
-    }
+    ) continue;
+
+    const result = roundResults[String(prediction.fixtureId ?? "")];
+    if (result?.homeScore == null || result?.awayScore == null) continue;
 
     const predictedHome = Number(prediction.predictedHome);
     const predictedAway = Number(prediction.predictedAway);
     const actualHome = Number(result.homeScore);
     const actualAway = Number(result.awayScore);
 
-    if (
-      !Number.isFinite(predictedHome) ||
-      !Number.isFinite(predictedAway) ||
-      !Number.isFinite(actualHome) ||
-      !Number.isFinite(actualAway)
-    ) {
-      return;
+    if (![predictedHome, predictedAway, actualHome, actualAway].every(Number.isFinite)) {
+      continue;
     }
 
-    hasAnyResult = true;
+    points ??= 0;
 
-    if (
-      predictedHome === actualHome &&
-      predictedAway === actualAway
-    ) {
-      totalPoints += 5;
+    if (predictedHome === actualHome && predictedAway === actualAway) {
+      points += 5;
       exactScores += 1;
-
-    } else if (
-      predictedHome === predictedAway &&
-      actualHome === actualAway
-    ) {
-      totalPoints += 3;
-
-    } else if (
-      predictedHome < predictedAway &&
-      actualHome < actualAway
-    ) {
-      totalPoints += 2;
-
-    } else if (
-      predictedHome > predictedAway &&
-      actualHome > actualAway
-    ) {
-      totalPoints += 1;
+    } else if (predictedHome === predictedAway && actualHome === actualAway) {
+      points += 3;
+    } else if (predictedHome < predictedAway && actualHome < actualAway) {
+      points += 2;
+    } else if (predictedHome > predictedAway && actualHome > actualAway) {
+      points += 1;
     }
-  });
+  }
 
-  return {
-    points: hasAnyResult ? totalPoints : null,
-    exactScores
-  };
+  return { points, exactScores };
 }
 
 function sortLeaderboard(rows) {
-  rows.sort((a, b) => {
-    if (a.points == null && b.points != null) return 1;
-    if (a.points != null && b.points == null) return -1;
+  return rows.sort((a, b) =>
+    (b.points ?? -1) - (a.points ?? -1) ||
+    b.exactScores - a.exactScores ||
+    (a.submittedAtMillis ?? Infinity) - (b.submittedAtMillis ?? Infinity) ||
+    String(a.username).localeCompare(String(b.username))
+  );
+}
 
-    if (a.points != null && b.points != null) {
-      if (a.points !== b.points) return b.points - a.points;
+function buildWeekLeaderboard(logicalRound) {
+  const roundResults = getResultsForLogicalRound(logicalRound);
 
-      if (a.exactScores !== b.exactScores) {
-        return (b.exactScores || 0) - (a.exactScores || 0);
-      }
+  const rows = predictionDocuments
+    .filter(entry => entry.logicalRound === logicalRound)
+    .map(entry => ({
+      username: entry.username,
+      submittedAtMillis: entry.submittedAtMillis,
+      viewId: entry.id,
+      viewRound: entry.round,
+      viewLogicalRound: entry.logicalRound,
+      ...calculateRoundStats(entry.predictions, roundResults)
+    }));
+
+  return sortLeaderboard(rows);
+}
+
+function buildSeasonLeaderboard() {
+  const players = new Map();
+  const resultsByLogicalRound = new Map();
+  const latestWeek = getRoundNumber(currentRound);
+
+  for (const entry of predictionDocuments) {
+    if (getRoundNumber(entry.logicalRound) > latestWeek) continue;
+
+    const usernameKey = normaliseUsername(entry.username);
+    if (!usernameKey) continue;
+
+    if (!players.has(usernameKey)) {
+      players.set(usernameKey, {
+        username: entry.username,
+        points: null,
+        exactScores: 0,
+        submittedAtMillis: null,
+        viewId: null,
+        viewRound: null,
+        viewLogicalRound: null
+      });
     }
 
-    const aTime = a.submittedAtMillis;
-    const bTime = b.submittedAtMillis;
-
-    if (aTime != null && bTime != null && aTime !== bTime) {
-      return aTime - bTime;
+    if (!resultsByLogicalRound.has(entry.logicalRound)) {
+      resultsByLogicalRound.set(
+        entry.logicalRound,
+        getResultsForLogicalRound(entry.logicalRound)
+      );
     }
 
-    if (aTime != null && bTime == null) return -1;
-    if (aTime == null && bTime != null) return 1;
+    const player = players.get(usernameKey);
+    const stats = calculateRoundStats(
+      entry.predictions,
+      resultsByLogicalRound.get(entry.logicalRound)
+    );
 
-    return String(a.username).localeCompare(String(b.username));
-  });
-}
+    if (stats.points !== null) {
+      player.points = (player.points ?? 0) + stats.points;
+      player.exactScores += stats.exactScores;
+    }
 
-/* =====================================================
-   DISPLAY
-===================================================== */
+    if (
+      entry.submittedAtMillis != null &&
+      (player.submittedAtMillis == null || entry.submittedAtMillis < player.submittedAtMillis)
+    ) {
+      player.submittedAtMillis = entry.submittedAtMillis;
+    }
 
-function setActiveTab(tab) {
-  weekLeaderboardTab?.classList.remove("active");
-  seasonLeaderboardTab?.classList.remove("active");
-  tab?.classList.add("active");
-}
-
-function showWeekSelector() {
-  if (weekSelectorContainer) {
-    weekSelectorContainer.style.display = "";
+    if (
+      !player.viewLogicalRound ||
+      getRoundNumber(entry.logicalRound) > getRoundNumber(player.viewLogicalRound)
+    ) {
+      player.viewId = entry.id;
+      player.viewRound = entry.round;
+      player.viewLogicalRound = entry.logicalRound;
+    }
   }
-}
 
-function hideWeekSelector() {
-  if (weekSelectorContainer) {
-    weekSelectorContainer.style.display = "none";
-  }
+  return sortLeaderboard([...players.values()]);
 }
 
 function displayLeaderboard(rows, heading) {
   if (!leaderboardContainer) return;
 
-  if (rows.length === 0) {
+  if (!rows.length) {
     leaderboardContainer.innerHTML = `
       <h2>${escapeHtml(heading)}</h2>
       <p>No predictions submitted yet.</p>
@@ -402,32 +326,23 @@ function displayLeaderboard(rows, heading) {
     return;
   }
 
-  leaderboardContainer.innerHTML = `
-    <h2>${escapeHtml(heading)} 🏆</h2>
-  `;
+  leaderboardContainer.innerHTML = `<h2>${escapeHtml(heading)} 🏆</h2>`;
 
   rows.forEach((row, index) => {
     const div = document.createElement("div");
     const isMe = normaliseUsername(row.username) === myUsername;
-
-    div.className = isMe
-      ? "leaderboard-row my-row"
-      : "leaderboard-row";
+    div.className = isMe ? "leaderboard-row my-row" : "leaderboard-row";
 
     div.innerHTML = `
       <div>#${index + 1}</div>
       <div>
         <div>${escapeHtml(row.username)}</div>
-        ${
-          row.viewId
-            ? '<div class="view-predictions-text">View predictions</div>'
-            : ""
-        }
+        ${row.viewId
+          ? '<div class="view-predictions-text">View predictions</div>'
+          : ""}
       </div>
       <div class="leaderboard-points">
-        ${row.points == null
-          ? "Score pending match results"
-          : `${row.points} pts`}
+        ${row.points == null ? "Score pending match results" : `${row.points} pts`}
       </div>
     `;
 
@@ -435,21 +350,8 @@ function displayLeaderboard(rows, heading) {
       div.addEventListener("click", () => {
         localStorage.setItem("viewPredictionId", row.viewId);
         localStorage.setItem("viewPredictionUsername", row.username);
-
-        if (row.viewRound) {
-          localStorage.setItem(
-            "viewPredictionRound",
-            row.viewRound
-          );
-        }
-
-        if (row.viewLogicalRound) {
-          localStorage.setItem(
-            "viewPredictionLogicalRound",
-            row.viewLogicalRound
-          );
-        }
-
+        localStorage.setItem("viewPredictionRound", row.viewRound);
+        localStorage.setItem("viewPredictionLogicalRound", row.viewLogicalRound);
         window.location.href = "view-predictions.html";
       });
     }
@@ -458,235 +360,85 @@ function displayLeaderboard(rows, heading) {
   });
 }
 
-/* =====================================================
-   WEEKLY LEADERBOARD
-===================================================== */
+function refreshDisplayedLeaderboard() {
+  const showingSeason = activeLeaderboard === "season";
 
-function buildWeekLeaderboard(logicalRound) {
-  weekLeaderboardRows = [];
+  weekLeaderboardTab?.classList.toggle("active", !showingSeason);
+  seasonLeaderboardTab?.classList.toggle("active", showingSeason);
 
-  predictionDocuments.forEach(entry => {
-    if (entry.logicalRound !== logicalRound) return;
+  if (weekSelectorContainer) {
+    weekSelectorContainer.style.display = showingSeason ? "none" : "";
+  }
 
-    const stats = calculateRoundStats(
-      entry.predictions,
-      logicalRound
-    );
+  if (!hasLoaded) return;
 
-    weekLeaderboardRows.push({
-      id: entry.id,
-      viewId: entry.id,
-      viewRound: entry.round,
-      viewLogicalRound: entry.logicalRound,
-      username: entry.username,
-      points: stats.points,
-      exactScores: stats.exactScores,
-      submittedAtMillis: entry.submittedAtMillis
-    });
-  });
+  if (showingSeason) {
+    displayLeaderboard(buildSeasonLeaderboard(), "Season Leaderboard");
+    return;
+  }
 
-  sortLeaderboard(weekLeaderboardRows);
+  const label = getRoundConfig(selectedRound)?.label || selectedRound;
+  displayLeaderboard(buildWeekLeaderboard(selectedRound), `${label} Leaderboard`);
 }
-
-function displaySelectedWeek() {
-  buildWeekLeaderboard(selectedRound);
-
-  displayLeaderboard(
-    weekLeaderboardRows,
-    `${getRoundLabel(selectedRound)} Leaderboard`
-  );
-}
-
-/* =====================================================
-   SEASON LEADERBOARD
-===================================================== */
-
-function buildSeasonLeaderboard() {
-  const playerMap = new Map();
-
-  predictionDocuments.forEach(entry => {
-    if (
-      !entry.logicalRound ||
-      getRoundNumber(entry.logicalRound) > getRoundNumber(currentRound)
-    ) {
-      return;
-    }
-
-    const username = entry.username || "Unknown";
-    const usernameKey = normaliseUsername(username);
-
-    if (!usernameKey) return;
-
-    if (!playerMap.has(usernameKey)) {
-      playerMap.set(usernameKey, {
-        username,
-        totalPoints: 0,
-        totalExactScores: 0,
-        hasAnyResult: false,
-        earliestSubmission: null,
-        viewId: null,
-        viewRound: null,
-        viewLogicalRound: null
-      });
-    }
-
-    const player = playerMap.get(usernameKey);
-
-    const stats = calculateRoundStats(
-      entry.predictions,
-      entry.logicalRound
-    );
-
-    if (stats.points !== null) {
-      player.totalPoints += stats.points;
-      player.totalExactScores += stats.exactScores;
-      player.hasAnyResult = true;
-    }
-
-    if (
-      entry.submittedAtMillis != null &&
-      (
-        player.earliestSubmission == null ||
-        entry.submittedAtMillis < player.earliestSubmission
-      )
-    ) {
-      player.earliestSubmission = entry.submittedAtMillis;
-    }
-
-    if (
-      !player.viewLogicalRound ||
-      getRoundNumber(entry.logicalRound) >
-      getRoundNumber(player.viewLogicalRound)
-    ) {
-      player.viewId = entry.id;
-      player.viewRound = entry.round;
-      player.viewLogicalRound = entry.logicalRound;
-    }
-  });
-
-  seasonLeaderboardRows = Array.from(playerMap.values()).map(player => ({
-    username: player.username,
-    points: player.hasAnyResult ? player.totalPoints : null,
-    exactScores: player.totalExactScores,
-    submittedAtMillis: player.earliestSubmission,
-    viewId: player.viewId,
-    viewRound: player.viewRound,
-    viewLogicalRound: player.viewLogicalRound
-  }));
-
-  sortLeaderboard(seasonLeaderboardRows);
-}
-
-/* =====================================================
-   TAB EVENTS
-===================================================== */
 
 weekLeaderboardTab?.addEventListener("click", () => {
   activeLeaderboard = "week";
-  setActiveTab(weekLeaderboardTab);
-  showWeekSelector();
-  displaySelectedWeek();
+  refreshDisplayedLeaderboard();
 });
 
 weekSelector?.addEventListener("change", () => {
+  if (!getRoundConfig(weekSelector.value)) return;
+
   selectedRound = weekSelector.value;
   activeLeaderboard = "week";
-  setActiveTab(weekLeaderboardTab);
-  showWeekSelector();
-  displaySelectedWeek();
+  refreshDisplayedLeaderboard();
 });
 
 seasonLeaderboardTab?.addEventListener("click", () => {
   activeLeaderboard = "season";
-  setActiveTab(seasonLeaderboardTab);
-  hideWeekSelector();
-  displayLeaderboard(
-    seasonLeaderboardRows,
-    "Season Leaderboard"
-  );
+  refreshDisplayedLeaderboard();
 });
 
-/* =====================================================
-   INITIAL LOAD AND REFRESH
-===================================================== */
-
-function refreshDisplayedLeaderboard() {
-  buildSeasonLeaderboard();
-
-  if (activeLeaderboard === "season") {
-    hideWeekSelector();
-    setActiveTab(seasonLeaderboardTab);
-
-    displayLeaderboard(
-      seasonLeaderboardRows,
-      "Season Leaderboard"
-    );
-
-  } else {
-    showWeekSelector();
-    setActiveTab(weekLeaderboardTab);
-    displaySelectedWeek();
-  }
-}
-
-async function initialiseLeaderboard() {
-  if (!leaderboardContainer) {
-    console.error("leaderboardContainer not found");
-    return;
-  }
-
-  leaderboardContainer.textContent =
-    "Loading English League leaderboard...";
-
-  try {
-    await loadPredictionDocuments();
-    await loadLiveResults();
-
-    selectedRound = currentLeaderboardRound;
-    activeLeaderboard = "week";
-
-    buildWeekSelector();
-    refreshDisplayedLeaderboard();
-
-    console.log("Leaderboard initialised:", {
-      currentRound,
-      selectedRound,
-      entries: predictionDocuments.length,
-      week12Results: getResultsForLogicalRound(
-        "English League Week 12"
-      ),
-      week13Results: getResultsForLogicalRound(
-        "English League Week 13"
-      )
-    });
-
-  } catch (error) {
-    console.error("Leaderboard error:", error);
-
-    leaderboardContainer.innerHTML = `
-      <h2>Leaderboard Error</h2>
-      <p>${escapeHtml(error.message)}</p>
-    `;
-  }
-}
-
 async function refreshLeaderboardData() {
+  if (loading) return;
+
+  loading = true;
+  let timeout;
+
   try {
-    await loadPredictionDocuments();
-    await loadLiveResults();
+    const [entries, results] = await Promise.race([
+      Promise.all([loadPredictionDocuments(), loadLiveResults()]),
+      new Promise((_, reject) => {
+        timeout = setTimeout(
+          () => reject(new Error("Leaderboard load timed out")),
+          12000
+        );
+      })
+    ]);
 
-    buildWeekSelector();
+    predictionDocuments = entries;
+    liveResultsByRound = results;
+    hasLoaded = true;
     refreshDisplayedLeaderboard();
-
-    console.log(
-      "ScoreCast leaderboard refreshed:",
-      new Date().toLocaleTimeString()
-    );
-
   } catch (error) {
-    console.error("Live leaderboard refresh failed:", error);
+    console.error("Leaderboard load failed:", error);
+
+    if (!hasLoaded) {
+      leaderboardContainer.innerHTML = `
+        <h2>Leaderboard Error</h2>
+        <p>${escapeHtml(error.message)}</p>
+      `;
+    }
+  } finally {
+    clearTimeout(timeout);
+    loading = false;
   }
 }
 
-initialiseLeaderboard();
-setInterval(refreshLeaderboardData, 60000);
+if (leaderboardContainer) {
+  leaderboardContainer.textContent = "Loading English League leaderboard...";
+  buildWeekSelector();
+  refreshDisplayedLeaderboard();
+  refreshLeaderboardData();
+  setInterval(refreshLeaderboardData, 60000);
+}
