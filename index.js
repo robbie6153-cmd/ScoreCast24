@@ -12,40 +12,41 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
 import { resultsByRound } from "./results.js?v=5";
 
-const currentRound = "English League Week 14";
-const homePreviewRound = "English League Week 13";
+const currentRound = "English League Week 15";
+const homePreviewRound = "English League Week 14";
 const submittedStorageKey = `scorecast24Submitted-${currentRound}`;
 const roundClosed = false;
+const roundDates = "18–21 December 2026";
 
 const PL = "Premier League";
 const CH = "Championship";
 
 const fixtures = [
   // Premier League — fixtures 1–10
-  [1, "2026-12-12T15:00:00Z", PL, "Fulham", "Brentford"],
-  [2, "2026-12-12T15:00:00Z", PL, "Ipswich Town", "Newcastle United"],
-  [3, "2026-12-12T15:00:00Z", PL, "Liverpool", "Leeds United"],
-  [4, "2026-12-12T17:30:00Z", PL, "Manchester City", "Chelsea"],
-  [5, "2026-12-13T14:00:00Z", PL, "Arsenal", "AFC Bournemouth"],
-  [6, "2026-12-13T14:00:00Z", PL, "Brighton & Hove Albion", "Everton"],
-  [7, "2026-12-13T14:00:00Z", PL, "Sunderland", "Nottingham Forest"],
-  [8, "2026-12-13T16:30:00Z", PL, "Coventry City", "Aston Villa"],
-  [9, "2026-12-13T19:00:00Z", PL, "Crystal Palace", "Manchester United"],
-  [10, "2026-12-14T20:00:00Z", PL, "Hull City", "Tottenham Hotspur"],
+  [1, "2026-12-19T12:30:00Z", PL, "Brentford", "Newcastle United"],
+  [2, "2026-12-19T15:00:00Z", PL, "AFC Bournemouth", "Coventry City"],
+  [3, "2026-12-19T15:00:00Z", PL, "Leeds United", "Fulham"],
+  [4, "2026-12-19T15:00:00Z", PL, "Manchester City", "Hull City"],
+  [5, "2026-12-19T17:30:00Z", PL, "Liverpool", "Tottenham Hotspur"],
+  [6, "2026-12-20T14:00:00Z", PL, "Brighton & Hove Albion", "Ipswich Town"],
+  [7, "2026-12-20T14:00:00Z", PL, "Nottingham Forest", "Everton"],
+  [8, "2026-12-20T14:00:00Z", PL, "Sunderland", "Crystal Palace"],
+  [9, "2026-12-20T16:30:00Z", PL, "Arsenal", "Manchester United"],
+  [10, "2026-12-21T20:00:00Z", PL, "Chelsea", "Aston Villa"],
 
   // Championship — fixtures 11–22
-  [11, "2026-12-11T20:00:00Z", CH, "Bolton Wanderers", "Wrexham"],
-  [12, "2026-12-12T12:30:00Z", CH, "Preston North End", "Middlesbrough"],
-  [13, "2026-12-12T12:30:00Z", CH, "Queens Park Rangers", "Watford"],
-  [14, "2026-12-12T12:30:00Z", CH, "Stoke City", "West Bromwich Albion"],
-  [15, "2026-12-12T15:00:00Z", CH, "Blackburn Rovers", "Derby County"],
-  [16, "2026-12-12T15:00:00Z", CH, "Cardiff City", "Southampton"],
-  [17, "2026-12-12T15:00:00Z", CH, "Charlton Athletic", "Swansea City"],
-  [18, "2026-12-12T15:00:00Z", CH, "Portsmouth", "Birmingham City"],
-  [19, "2026-12-12T15:00:00Z", CH, "Sheffield United", "Burnley"],
-  [20, "2026-12-12T15:00:00Z", CH, "West Ham United", "Bristol City"],
-  [21, "2026-12-12T15:00:00Z", CH, "Wolverhampton Wanderers", "Millwall"],
-  [22, "2026-12-13T14:00:00Z", CH, "Lincoln City", "Norwich City"]
+  [11, "2026-12-18T20:00:00Z", CH, "West Bromwich Albion", "Sheffield United"],
+  [12, "2026-12-19T12:30:00Z", CH, "Birmingham City", "West Ham United"],
+  [13, "2026-12-19T12:30:00Z", CH, "Bristol City", "Cardiff City"],
+  [14, "2026-12-19T12:30:00Z", CH, "Millwall", "Charlton Athletic"],
+  [15, "2026-12-19T12:30:00Z", CH, "Swansea City", "Preston North End"],
+  [16, "2026-12-19T12:30:00Z", CH, "Watford", "Bolton Wanderers"],
+  [17, "2026-12-19T15:00:00Z", CH, "Burnley", "Stoke City"],
+  [18, "2026-12-19T15:00:00Z", CH, "Derby County", "Lincoln City"],
+  [19, "2026-12-19T15:00:00Z", CH, "Middlesbrough", "Portsmouth"],
+  [20, "2026-12-19T15:00:00Z", CH, "Norwich City", "Wolverhampton Wanderers"],
+  [21, "2026-12-19T15:00:00Z", CH, "Southampton", "Blackburn Rovers"],
+  [22, "2026-12-19T15:00:00Z", CH, "Wrexham", "Queens Park Rangers"]
 ].map(([id, kickoff, group, home, away]) => ({
   id: String(id),
   kickoff: Date.parse(kickoff),
@@ -54,28 +55,35 @@ const fixtures = [
   away
 }));
 
-// Week 13 fixtures in their original scoring ID order.
+// Week 14 fixtures in their original scoring ID order.
 const homePreviewFixtures = [
-  ["Coventry City", "Ipswich Town"],
-  ["Chelsea", "Crystal Palace"],
-  ["Hull City", "Nottingham Forest"],
-  ["Liverpool", "Sunderland"],
-  ["Manchester City", "Leeds United"],
-  ["AFC Bournemouth", "Brighton & Hove Albion"],
-  ["Aston Villa", "Everton"],
-  ["Brentford", "Arsenal"],
-  ["Newcastle United", "Manchester United"],
-  ["Tottenham Hotspur", "Fulham"],
-  ["Chelsea", "Liverpool"],
-  ["Aston Villa", "Crystal Palace"],
-  ["AFC Bournemouth", "Hull City"],
-  ["Manchester United", "Coventry City"],
-  ["Leeds United", "Ipswich Town"],
-  ["Nottingham Forest", "Brighton & Hove Albion"],
-  ["Brentford", "Manchester City"],
-  ["Everton", "Fulham"],
-  ["Newcastle United", "Sunderland"],
-  ["Tottenham Hotspur", "Arsenal"]
+  ["Fulham", "Brentford"],
+  ["Ipswich Town", "Newcastle United"],
+  ["Liverpool", "Leeds United"],
+  ["Manchester City", "Chelsea"],
+  ["Arsenal", "AFC Bournemouth"],
+  ["Brighton & Hove Albion", "Everton"],
+  ["Sunderland", "Nottingham Forest"],
+  ["Coventry City", "Aston Villa"],
+  ["Crystal Palace", "Manchester United"],
+  ["Hull City", "Tottenham Hotspur"],
+  ["Bolton Wanderers", "Wrexham"],
+  ["Preston North End", "Middlesbrough"],
+  ["Queens Park Rangers", "Watford"],
+  ["Stoke City", "West Bromwich Albion"],
+  ["Blackburn Rovers", "Derby County"],
+  ["Cardiff City", "Southampton"],
+  ["Charlton Athletic", "Swansea City"],
+  ["Portsmouth", "Birmingham City"],
+  ["Sheffield United", "Burnley"],
+  ["West Ham United", "Bristol City"],
+  ["Wolverhampton Wanderers", "Millwall"],
+  ["Lincoln City", "Norwich City"]
+];
+
+// Week 14 fixture IDs, latest scheduled kick-off first.
+const previewResultOrder = [
+  10, 9, 8, 22, 7, 6, 5, 4, 21, 20, 19, 18, 17, 16, 15, 3, 2, 1, 14, 13, 12, 11
 ];
 
 const getElement = id => document.getElementById(id);
@@ -164,7 +172,7 @@ function renderFixtures() {
   if (!fixturesContainer) return;
 
   const heading = document.createElement("h2");
-  heading.textContent = "Week 14 Fixtures — 11–14 December";
+  heading.textContent = `Week 15 Fixtures — ${roundDates}`;
   heading.style.textAlign = "center";
   heading.style.margin = "25px 0 15px";
   fixturesContainer.replaceChildren(heading);
@@ -260,7 +268,7 @@ startGameBtn?.addEventListener("click", async () => {
   if (checkingEntry || !requireLogin()) return;
 
   if (predictionsAreClosed()) {
-    alert("Week 14 predictions are now closed.");
+    alert("Week 15 predictions are now closed.");
     return;
   }
 
@@ -272,12 +280,12 @@ startGameBtn?.addEventListener("click", async () => {
 
   try {
     if (await checkEntry(getPredictionRef(username))) {
-      finishEntry("You have already submitted predictions for Week 14.");
+      finishEntry("You have already submitted predictions for Week 15.");
       return;
     }
 
     if (predictionsAreClosed()) {
-      alert("Week 14 predictions are now closed.");
+      alert("Week 15 predictions are now closed.");
       return;
     }
 
@@ -292,14 +300,13 @@ startGameBtn?.addEventListener("click", async () => {
   }
 });
 
-
 submitPredictionsBtn?.addEventListener("click", async () => {
   if (submittingEntry) return;
 
   const now = Date.now();
 
   if (predictionsAreClosed(now)) {
-    alert("Week 14 predictions are now closed.");
+    alert("Week 15 predictions are now closed.");
     return;
   }
 
@@ -351,8 +358,8 @@ submitPredictionsBtn?.addEventListener("click", async () => {
       alert("All remaining fixtures have now closed.");
     } else {
       finishEntry(outcome === "existing"
-        ? "You have already submitted predictions for Week 14."
-        : "Week 14 predictions submitted!");
+        ? "You have already submitted predictions for Week 15."
+        : "Week 15 predictions submitted!");
     }
   } catch (error) {
     console.error("Submission failed:", error);
@@ -450,8 +457,6 @@ function getHomeRoundResults(snapshot) {
 }
 
 function renderHomeLeaderboardPreview(snapshot, results) {
-  if (!homeLeaderboardPreview) return;
-
   const rows = [];
 
   snapshot.forEach(docSnap => {
@@ -490,7 +495,7 @@ function renderHomeLeaderboardPreview(snapshot, results) {
   homeLeaderboardPreview.replaceChildren();
 
   if (!rows.length) {
-    previewRow(homeLeaderboardPreview, "No Week 13 entries", "Pending", true);
+    previewRow(homeLeaderboardPreview, "No Week 14 entries", "Pending", true);
     return;
   }
 
@@ -511,11 +516,11 @@ function renderHomeFixturesPreview(results) {
   homeFixturesPreview.replaceChildren();
   let shown = 0;
 
-  for (let index = homePreviewFixtures.length - 1; index >= 0 && shown < 3; index -= 1) {
-    const result = results[String(index + 1)];
+  for (const id of previewResultOrder) {
+    const result = results[id];
     if (result?.homeScore == null || result?.awayScore == null) continue;
 
-    const [home, away] = homePreviewFixtures[index];
+    const [home, away] = homePreviewFixtures[id - 1];
 
     previewRow(
       homeFixturesPreview,
@@ -526,6 +531,7 @@ function renderHomeFixturesPreview(results) {
     );
 
     shown += 1;
+    if (shown === 3) break;
   }
 
   if (!shown) previewRow(homeFixturesPreview, "No results yet", "—");
@@ -556,6 +562,8 @@ async function refreshHomeLiveData() {
 
     const roundResults = getHomeRoundResults(results.value);
     renderHomeFixturesPreview(roundResults);
+
+    if (!homeLeaderboardPreview) return;
 
     if (entries.status === "fulfilled") {
       renderHomeLeaderboardPreview(entries.value, roundResults);
@@ -590,12 +598,12 @@ function updatePredictionsCountdown() {
 
   if (countdownBox) {
     countdownBox.innerHTML = closed
-      ? "<strong>Week 14 predictions are now closed.</strong>"
+      ? "<strong>Week 15 predictions are now closed.</strong>"
       : `
-        <strong>Week 14 predictions are now open!</strong><br><br>
-        11–14 December 2026 · Premier League and Championship<br><br>
+        <strong>Week 15 predictions are now open!</strong><br><br>
+        ${roundDates} · Premier League and Championship<br><br>
         ${locked === 0
-          ? "Bolton Wanderers v Wrexham opens the round on Friday at 8pm."
+          ? "West Bromwich Albion v Sheffield United opens the round on Friday at 8pm."
           : `${remaining} ${remaining === 1 ? "fixture remains" : "fixtures remain"} open.`}<br>
         <strong>Each match closes at kick-off.</strong>
         ${locked > 0

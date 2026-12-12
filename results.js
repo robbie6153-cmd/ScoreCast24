@@ -828,5 +828,32 @@ export const resultsByRound = {
     18: { homeScore: 2, awayScore: 2 },
     19: { homeScore: 0, awayScore: 1 },
     20: { homeScore: 1, awayScore: 1 }
+  },
+    "English League Week 14": {
+    // Premier League
+    1:  { homeScore: 0,    awayScore: 2 },    // Fulham v Brentford
+    2:  { homeScore: 0,    awayScore: 3 },    // Ipswich Town v Newcastle United
+    3:  { homeScore: 0,    awayScore: 0 },    // Liverpool v Leeds United
+    4:  { homeScore: null, awayScore: null }, // Manchester City v Chelsea
+    5:  { homeScore: null, awayScore: null }, // Arsenal v AFC Bournemouth
+    6:  { homeScore: null, awayScore: null }, // Brighton & Hove Albion v Everton
+    7:  { homeScore: null, awayScore: null }, // Sunderland v Nottingham Forest
+    8:  { homeScore: null, awayScore: null }, // Coventry City v Aston Villa
+    9:  { homeScore: null, awayScore: null }, // Crystal Palace v Manchester United
+    10: { homeScore: null, awayScore: null }, // Hull City v Tottenham Hotspur
+
+    // Championship
+    11: { homeScore: 1,    awayScore: 0 },    // Bolton Wanderers v Wrexham
+    12: { homeScore: 1,    awayScore: 3 },    // Preston North End v Middlesbrough
+    13: { homeScore: 3,    awayScore: 2 },    // Queens Park Rangers v Watford
+    14: { homeScore: 1,    awayScore: 0 },    // Stoke City v West Bromwich Albion
+    15: { homeScore: 0,    awayScore: 1 },    // Blackburn Rovers v Derby County
+    16: { homeScore: 4,    awayScore: 1 },    // Cardiff City v Southampton
+    17: { homeScore: 1,    awayScore: 1 },    // Charlton Athletic v Swansea City
+    18: { homeScore: 0,    awayScore: 1 },    // Portsmouth v Birmingham City
+    19: { homeScore: 3,    awayScore: 0 },    // Sheffield United v Burnley
+    20: { homeScore: 2,    awayScore: 0 },    // West Ham United v Bristol City
+    21: { homeScore: 1,    awayScore: 1 },    // Wolverhampton Wanderers v Millwall
+    22: { homeScore: null, awayScore: null }  // Lincoln City v Norwich City
   }
 };
