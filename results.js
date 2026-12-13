@@ -838,7 +838,7 @@ export const resultsByRound = {
     5:  { homeScore: 4, awayScore: 1 }, // Arsenal v AFC Bournemouth
     6:  { homeScore: 2, awayScore: 1 }, // Brighton & Hove Albion v Everton
     7:  { homeScore: 2, awayScore: 2 }, // Sunderland v Nottingham Forest
-    8:  { homeScore: null, awayScore: null }, // Coventry City v Aston Villa
+    8:  { homeScore: 0, awayScore: 6 }, // Coventry City v Aston Villa
     9:  { homeScore: null, awayScore: null }, // Crystal Palace v Manchester United
     10: { homeScore: null, awayScore: null }, // Hull City v Tottenham Hotspur
 
