@@ -835,9 +835,9 @@ export const resultsByRound = {
     2:  { homeScore: 0,    awayScore: 3 },    // Ipswich Town v Newcastle United
     3:  { homeScore: 0,    awayScore: 0 },    // Liverpool v Leeds United
     4:  { homeScore: 3, awayScore: 3 }, // Manchester City v Chelsea
-    5:  { homeScore: null, awayScore: null }, // Arsenal v AFC Bournemouth
-    6:  { homeScore: null, awayScore: null }, // Brighton & Hove Albion v Everton
-    7:  { homeScore: null, awayScore: null }, // Sunderland v Nottingham Forest
+    5:  { homeScore: 4, awayScore: 1 }, // Arsenal v AFC Bournemouth
+    6:  { homeScore: 2, awayScore: 1 }, // Brighton & Hove Albion v Everton
+    7:  { homeScore: 2, awayScore: 2 }, // Sunderland v Nottingham Forest
     8:  { homeScore: null, awayScore: null }, // Coventry City v Aston Villa
     9:  { homeScore: null, awayScore: null }, // Crystal Palace v Manchester United
     10: { homeScore: null, awayScore: null }, // Hull City v Tottenham Hotspur
@@ -854,6 +854,6 @@ export const resultsByRound = {
     19: { homeScore: 3,    awayScore: 0 },    // Sheffield United v Burnley
     20: { homeScore: 2,    awayScore: 0 },    // West Ham United v Bristol City
     21: { homeScore: 1,    awayScore: 1 },    // Wolverhampton Wanderers v Millwall
-    22: { homeScore: null, awayScore: null }  // Lincoln City v Norwich City
+    22: { homeScore: 2,    awayScore: 2 }  // Lincoln City v Norwich City
   }
 };
