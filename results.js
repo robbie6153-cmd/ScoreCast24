@@ -867,7 +867,7 @@ export const resultsByRound = {
     6:  { homeScore: 4, awayScore: 0 },       // Brighton & Hove Albion v Ipswich Town
     7:  { homeScore: 2, awayScore: 1 },       // Nottingham Forest v Everton
     8:  { homeScore: 2, awayScore: 2 },       // Sunderland v Crystal Palace
-    9:  { homeScore: null, awayScore: null }, // Arsenal v Manchester United — pending
+    9:  { homeScore: 3, awayScore: 2 }, // Arsenal v Manchester United — pending
     10: { homeScore: null, awayScore: null }, // Chelsea v Aston Villa — Monday, 8pm
 
     // Championship
