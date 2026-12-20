@@ -855,5 +855,33 @@ export const resultsByRound = {
     20: { homeScore: 2,    awayScore: 0 },    // West Ham United v Bristol City
     21: { homeScore: 1,    awayScore: 1 },    // Wolverhampton Wanderers v Millwall
     22: { homeScore: 2,    awayScore: 2 }  // Lincoln City v Norwich City
+  },
+
+  "English League Week 15": {
+    // Premier League
+    1:  { homeScore: 1, awayScore: 4 },       // Brentford v Newcastle United
+    2:  { homeScore: 1, awayScore: 1 },       // AFC Bournemouth v Coventry City
+    3:  { homeScore: 3, awayScore: 0 },       // Leeds United v Fulham
+    4:  { homeScore: 2, awayScore: 1 },       // Manchester City v Hull City
+    5:  { homeScore: 2, awayScore: 1 },       // Liverpool v Tottenham Hotspur
+    6:  { homeScore: 4, awayScore: 0 },       // Brighton & Hove Albion v Ipswich Town
+    7:  { homeScore: 2, awayScore: 1 },       // Nottingham Forest v Everton
+    8:  { homeScore: 2, awayScore: 2 },       // Sunderland v Crystal Palace
+    9:  { homeScore: null, awayScore: null }, // Arsenal v Manchester United — pending
+    10: { homeScore: null, awayScore: null }, // Chelsea v Aston Villa — Monday, 8pm
+
+    // Championship
+    11: { homeScore: 2, awayScore: 0 },       // West Bromwich Albion v Sheffield United
+    12: { homeScore: 0, awayScore: 2 },       // Birmingham City v West Ham United
+    13: { homeScore: 1, awayScore: 4 },       // Bristol City v Cardiff City
+    14: { homeScore: 1, awayScore: 1 },       // Millwall v Charlton Athletic
+    15: { homeScore: 1, awayScore: 1 },       // Swansea City v Preston North End
+    16: { homeScore: 3, awayScore: 2 },       // Watford v Bolton Wanderers
+    17: { homeScore: 3, awayScore: 3 },       // Burnley v Stoke City
+    18: { homeScore: 1, awayScore: 1 },       // Derby County v Lincoln City
+    19: { homeScore: 1, awayScore: 0 },       // Middlesbrough v Portsmouth
+    20: { homeScore: 3, awayScore: 1 },       // Norwich City v Wolverhampton Wanderers
+    21: { homeScore: 3, awayScore: 2 },       // Southampton v Blackburn Rovers
+    22: { homeScore: 2, awayScore: 1 }        // Wrexham v Queens Park Rangers
   }
 };

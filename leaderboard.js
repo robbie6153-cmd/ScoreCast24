@@ -3,9 +3,9 @@ import {
   collection,
   getDocs
 } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
-import { resultsByRound } from "./results.js?v=5";
+import { resultsByRound } from "./results.js?v=6";
 
-console.log("leaderboard.js loaded English League v18");
+console.log("leaderboard.js loaded English League v19");
 
 const leaderboardContainer = document.getElementById("leaderboardContainer");
 const weekLeaderboardTab =
@@ -40,7 +40,7 @@ const englishLeagueRounds = [
     storedRound: "English League Week Four",
     resultsRound: "English League Week 3"
   },
-  ...[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(week => ({
+  ...[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map(week => ({
     id: `English League Week ${week}`,
     label: `Week ${week}`,
     storedRound: `English League Week ${week}`,
@@ -48,9 +48,9 @@ const englishLeagueRounds = [
   }))
 ];
 
-// Week 15 is open for predictions. Week 14 is the default standings view.
-const currentRound = "English League Week 15";
-const currentLeaderboardRound = "English League Week 14";
+// Week 16 is open for predictions. Week 15 is the default standings view.
+const currentRound = "English League Week 16";
+const currentLeaderboardRound = "English League Week 15";
 
 let selectedRound = currentLeaderboardRound;
 let activeLeaderboard = "week";
