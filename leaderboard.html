@@ -1,580 +1,171 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8" />
 
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1.0">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
 
-  <title>Letters In – Daily Leaderboard</title>
+  <title>
+    Football Prediction Leaderboard - ScoreCast24
+  </title>
 
-  <meta name="description"
-        content="View today's Letters In leaderboard and see how your score compares with other players in our free daily word game.">
+  <meta
+    name="description"
+    content="View the latest ScoreCast24 leaderboard and see how players are performing in the football prediction game."
+  />
 
-  <link rel="stylesheet" href="style.css">
+  <meta
+    property="og:title"
+    content="Football Prediction Leaderboard - ScoreCast24"
+  />
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+  <meta
+    property="og:description"
+    content="See the latest ScoreCast24 standings, compare scores and view player predictions."
+  />
 
-    .leaderboard-container {
-      width: 94%;
-      max-width: 600px;
-      margin: 25px auto;
-      padding: 18px;
-      background: rgba(255, 255, 255, 0.92);
-      border-radius: 16px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
-      color: #222;
-    }
+  <meta
+    property="og:image"
+    content="https://scorecast24.com/homepage.jpg"
+  />
 
-    .leaderboard-container h1 {
-      font-size: 30px;
-      margin: 5px 0 10px;
-      text-align: center;
-      line-height: 1.2;
-    }
+  <meta
+    property="og:url"
+    content="https://scorecast24.com/leaderboard.html"
+  />
 
-    .leaderboard-date {
-      text-align: center;
-      font-size: 15px;
-      color: #555;
-      margin-bottom: 20px;
-    }
+  <meta
+    property="og:type"
+    content="website"
+  />
 
-    .leaderboard-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 16px;
-    }
+  <link
+    rel="canonical"
+    href="https://scorecast24.com/leaderboard.html"
+  />
 
-    .leaderboard-table th {
-      background: #202c40;
-      color: white;
-      padding: 12px 8px;
-      text-align: left;
-    }
-
-    .leaderboard-table td {
-      padding: 12px 8px;
-      border-bottom: 1px solid #ddd;
-      text-align: left;
-      overflow-wrap: anywhere;
-    }
-
-    .leaderboard-table th:first-child,
-    .leaderboard-table td:first-child {
-      width: 48px;
-      text-align: center;
-    }
-
-    .leaderboard-table th:last-child,
-    .leaderboard-table td:last-child {
-      width: 70px;
-      text-align: center;
-      font-weight: bold;
-    }
-
-    .leaderboard-table tbody tr:nth-child(even) {
-      background: #f2f4f7;
-    }
-
-    .leaderboard-table tbody tr.first-place {
-      background: #fff1b8;
-      font-weight: bold;
-    }
-
-    .leaderboard-table tbody tr.second-place {
-      background: #e4e7eb;
-      font-weight: bold;
-    }
-
-    .leaderboard-table tbody tr.third-place {
-      background: #f5d5b8;
-      font-weight: bold;
-    }
-
-    .leaderboard-table tbody tr.current-player {
-      background: #c9f3d5;
-      color: #145a29;
-      font-weight: bold;
-    }
-
-    .back-button {
-      display: block;
-      width: 100%;
-      margin-top: 22px;
-      padding: 14px;
-      background: #198754;
-      color: white;
-      text-align: center;
-      text-decoration: none;
-      border-radius: 9px;
-      font-weight: bold;
-      font-size: 17px;
-    }
-
-    .leaderboard-note {
-      font-size: 12px;
-      color: #555;
-      text-align: center;
-      line-height: 1.5;
-      margin-top: 18px;
-    }
-
-    #leaderboardStatus {
-      font-size: 14px;
-      text-align: center;
-      padding: 8px;
-    }
-
-    #leaderboardStatus.error {
-      color: #b00020;
-      font-weight: bold;
-    }
-  </style>
+  <link
+    rel="stylesheet"
+    href="style.css?v=25"
+  />
 </head>
 
 <body>
 
-  <main class="leaderboard-container">
-
-    <h1>🏆 Letters In</h1>
-    <h1>Daily Leaderboard</h1>
-
-    <div id="leaderboardDate"
-         class="leaderboard-date">
-    </div>
-
-    <div id="leaderboardStatus" role="status">
-      Loading leaderboard...
-    </div>
-
-    <table class="leaderboard-table">
-
-      <thead>
-        <tr>
-          <th>Pos</th>
-          <th>Player</th>
-          <th>Score</th>
-        </tr>
-      </thead>
-
-      <tbody id="leaderboardList">
-      </tbody>
-
-    </table>
-
-    <a href="index.html" class="back-button">
-      Back to Game
-    </a>
-
-    <p class="leaderboard-note">
-      The daily leaderboard includes player submissions
-      and computer-generated challenge scores.
-      A new challenge begins each day.
-      <br>
-      <a href="terms.html">Terms and Conditions</a>
-    </p>
-
-  </main>
-
-  <script type="module">
-
-    import {
-      auth,
-      db
-    } from "./firebase-config.js";
-
-    import {
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
-
-    import {
-      collection,
-      query,
-      orderBy,
-      onSnapshot
-    } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
-
-    const leaderboardList =
-      document.getElementById("leaderboardList");
-
-    const leaderboardStatus =
-      document.getElementById("leaderboardStatus");
-
-    const leaderboardDate =
-      document.getElementById("leaderboardDate");
-
-    // Change to false when bots are no longer required.
-    const botsEnabled = true;
-
-    const botNames = [
-      "Purple Aki",
-      "MUFC",
-      "ScouseJack",
-      "Housewife",
-      "LeeLee",
-      "Henry VIII",
-      "Vote Reform",
-      "PowerMidget",
-      "Hung Bill",
-      "Wet n Hairy",
-      "Blonde Bombshell",
-      "Austrian Painter",
-      "CCCP",
-      "Horny Goatweed",
-      "Devil in Disguise",
-      "Mohammed Khan",
-      "Robbie1990",
-      "Cheryl the Great",
-      "White God",
-      "Man With Attitude"
-    ];
-
-    let playerScores = [];
-    let botScores = [];
-    let currentUid = null;
-    let displayedDay = "";
-    let displayedPeriod = -1;
-    let unsubscribe = null;
-
-    // Get the same daily ID used by auth.js.
-    function getTodayId(date) {
-      const year = date.getFullYear();
-
-      const month = String(
-        date.getMonth() + 1
-      ).padStart(2, "0");
-
-      const day = String(
-        date.getDate()
-      ).padStart(2, "0");
-
-      return `${year}-${month}-${day}`;
-    }
-
-    // Generate consistent daily random numbers.
-    function createRandom(seed) {
-      let state = seed >>> 0;
-
-      return function random() {
-        state = (state + 0x6D2B79F5) >>> 0;
-
-        let value = Math.imul(
-          state ^ (state >>> 15),
-          state | 1
-        );
-
-        value ^= value + Math.imul(
-          value ^ (value >>> 7),
-          value | 61
-        );
-
-        return (
-          (value ^ (value >>> 14)) >>> 0
-        ) / 4294967296;
-      };
-    }
-
-    // Three randomly selected change times each day.
-    function getBotPeriod(now, daySeed) {
-      const random = createRandom(daySeed);
-
-      const minuteOfDay =
-        now.getHours() * 60 + now.getMinutes();
-
-      const changeMinutes = [
-        360 + Math.floor(random() * 180),
-        660 + Math.floor(random() * 240),
-        1020 + Math.floor(random() * 240)
-      ];
-
-      return changeMinutes.filter(
-        minute => minuteOfDay >= minute
-      ).length;
-    }
-
-    // Generate between 5 and 15 challenge scores.
-    function getBotScores(daySeed, period) {
-      if (!botsEnabled) return [];
-
-      const random = createRandom(
-        daySeed * 4 + period
-      );
-
-      const names = [...botNames];
-
-      const count = Math.min(
-        names.length,
-        5 + Math.floor(random() * 11)
-      );
-
-      const scores = [];
-
-      for (let index = 0; index < count; index++) {
-        const pick = index + Math.floor(
-          random() * (names.length - index)
-        );
-
-        [names[index], names[pick]] =
-          [names[pick], names[index]];
-
-        scores.push({
-          username: names[index],
-          score: 15 + Math.floor(random() * 21),
-          isBot: true
-        });
-      }
-
-      return scores;
-    }
-
-    // Display one combined leaderboard.
-    function renderLeaderboard() {
-      leaderboardList.replaceChildren();
-
-      const playerNames = new Set(
-        playerScores.map(
-          player => player.username.trim().toLowerCase()
-        )
-      );
-
-      const availableBots = botScores.filter(
-        bot => !playerNames.has(
-          bot.username.trim().toLowerCase()
-        )
-      );
-
-      const allScores = [
-        ...playerScores,
-        ...availableBots
-      ];
-
-      allScores.sort((a, b) => {
-        if (b.score !== a.score) {
-          return b.score - a.score;
-        }
-
-        // Genuine players take precedence on tied scores.
-        if (a.isBot !== b.isBot) {
-          return a.isBot ? 1 : -1;
-        }
-
-        return a.username.localeCompare(b.username);
-      });
-
-      allScores.forEach((entry, index) => {
-        const row = document.createElement("tr");
-
-        const positionCell =
-          document.createElement("td");
-
-        const usernameCell =
-          document.createElement("td");
-
-        const scoreCell =
-          document.createElement("td");
-
-        const position = index + 1;
-
-        if (position === 1) {
-          positionCell.textContent = "🥇";
-          row.classList.add("first-place");
-
-        } else if (position === 2) {
-          positionCell.textContent = "🥈";
-          row.classList.add("second-place");
-
-        } else if (position === 3) {
-          positionCell.textContent = "🥉";
-          row.classList.add("third-place");
-
-        } else {
-          positionCell.textContent = position;
-        }
-
-        usernameCell.textContent = entry.username;
-        scoreCell.textContent = entry.score;
-
-        if (
-          currentUid &&
-          !entry.isBot &&
-          entry.uid === currentUid
-        ) {
-          row.classList.add("current-player");
-
-          usernameCell.textContent =
-            `${entry.username} (You)`;
-        }
-
-        row.append(
-          positionCell,
-          usernameCell,
-          scoreCell
-        );
-
-        leaderboardList.append(row);
-      });
-
-      if (allScores.length === 0) {
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-
-        cell.colSpan = 3;
-        cell.textContent = "No scores submitted yet.";
-
-        row.append(cell);
-        leaderboardList.append(row);
-      }
-    }
-
-    // Read the Letters In leaderboard from Firebase.
-    function listenForScores(todayId) {
-      if (unsubscribe) {
-        unsubscribe();
-      }
-
-      leaderboardStatus.hidden = false;
-      leaderboardStatus.className = "";
-      leaderboardStatus.textContent =
-        "Loading leaderboard...";
-
-      playerScores = [];
-
-      const scoresRef = collection(
-        db,
-        "leaderboards",
-        "letters-in",
-        "days",
-        todayId,
-        "scores"
-      );
-
-      const scoresQuery = query(
-        scoresRef,
-        orderBy("score", "desc")
-      );
-
-      unsubscribe = onSnapshot(
-        scoresQuery,
-
-        (snapshot) => {
-          if (todayId !== displayedDay) return;
-
-          playerScores = snapshot.docs.map(
-            scoreDoc => {
-              const data = scoreDoc.data();
-
-              return {
-                uid: scoreDoc.id,
-                username: String(
-                  data.username || "Player"
-                ),
-                score: Number(data.score),
-                isBot: false
-              };
-            }
-          ).filter(
-            entry => Number.isFinite(entry.score)
-          );
-
-          leaderboardStatus.hidden = true;
-
-          renderLeaderboard();
-        },
-
-        (error) => {
-          if (todayId !== displayedDay) return;
-
-          console.error(
-            "Leaderboard Firebase error:",
-            error
-          );
-
-          leaderboardStatus.hidden = false;
-          leaderboardStatus.className = "error";
-
-          leaderboardStatus.textContent =
-            `Unable to load player scores. ${error.code || error.message}`;
-
-          renderLeaderboard();
-        }
-      );
-    }
-
-    // Refresh challenge scores and handle midnight.
-    function refreshLeaderboard() {
-      const now = new Date();
-      const todayId = getTodayId(now);
-
-      const daySeed = Number(
-        todayId.replaceAll("-", "")
-      );
-
-      const period = getBotPeriod(now, daySeed);
-
-      const dayChanged = todayId !== displayedDay;
-
-      if (dayChanged) {
-        displayedDay = todayId;
-
-        leaderboardDate.textContent =
-          now.toLocaleDateString("en-GB", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            year: "numeric"
-          });
-
-        listenForScores(todayId);
-      }
-
-      if (dayChanged || period !== displayedPeriod) {
-        displayedPeriod = period;
-
-        botScores = getBotScores(
-          daySeed,
-          period
-        );
-
-        renderLeaderboard();
-      }
-    }
-
-    // Wait for Firebase to restore the login session.
-    onAuthStateChanged(auth, (user) => {
-      currentUid = user ? user.uid : null;
-
-      const alreadyStarted = displayedDay !== "";
-
-      if (alreadyStarted) {
-        listenForScores(displayedDay);
-        renderLeaderboard();
-      } else {
-        refreshLeaderboard();
-      }
-    });
-
-    // Check for changes every minute.
-    window.setInterval(() => {
-      if (displayedDay) {
-        refreshLeaderboard();
-      }
-    }, 60000);
-
-    // Refresh when returning to the browser.
-    document.addEventListener(
-      "visibilitychange",
-      () => {
-        if (!document.hidden && displayedDay) {
-          refreshLeaderboard();
-        }
-      }
-    );
-
-  </script>
+  <div class="page">
+
+    <header class="top-bar">
+
+      <a
+        href="index.html"
+        class="menu-btn"
+      >
+        ⌂
+      </a>
+
+    </header>
+
+    <main class="leaderboard-page">
+
+      <h1>
+        Leaderboard
+      </h1>
+
+      <p class="leaderboard-hint">
+        Tap a player to view their predictions.
+      </p>
+
+      <div class="round-tabs">
+
+        <button
+          id="weekLeaderboardTab"
+          class="round-tab active"
+          type="button"
+        >
+          Weekly Leaderboard
+        </button>
+
+        <button
+          id="seasonLeaderboardTab"
+          class="round-tab"
+          type="button"
+        >
+          Season Leaderboard
+        </button>
+
+        <a
+          href="score-mini-leagues.html"
+          class="round-tab"
+        >
+          Mini Leagues
+        </a>
+
+      </div>
+
+      <!-- =========================
+           WEEK SELECTOR
+
+           Automatically populated by
+           leaderboard.js.
+
+           Week 10 appears first.
+           Week 9 selected by default.
+      ========================== -->
+
+      <div
+        id="weekSelectorContainer"
+        class="week-selector-container"
+      >
+
+        <label
+          for="weekSelector"
+          class="week-selector-label"
+        >
+          Select week
+        </label>
+
+        <select
+          id="weekSelector"
+          class="week-selector"
+        >
+        </select>
+
+      </div>
+
+      <!-- =========================
+           LEADERBOARD
+      ========================== -->
+
+      <div id="leaderboardContainer">
+        Loading leaderboard...
+      </div>
+
+      <a
+        href="index.html"
+        class="secondary-btn"
+      >
+        Back to Home
+      </a>
+
+    </main>
+
+  </div>
+
+  <!-- =========================
+       LEADERBOARD JAVASCRIPT V13
+
+       Cache version updated to 32.
+  ========================== -->
+
+  <script
+    type="module"
+    src="leaderboard.js?v=38"
+  ></script>
 
 </body>
 </html>
