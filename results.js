@@ -883,5 +883,33 @@ export const resultsByRound = {
     20: { homeScore: 3, awayScore: 1 },       // Norwich City v Wolverhampton Wanderers
     21: { homeScore: 3, awayScore: 2 },       // Southampton v Blackburn Rovers
     22: { homeScore: 2, awayScore: 1 }        // Wrexham v Queens Park Rangers
+  },
+
+  "English League Week 16": {
+    // Premier League
+    1: { homeScore: 2, awayScore: 0 },  // Aston Villa v Leeds United
+    2: { homeScore: 0, awayScore: 2 },  // Everton v Sunderland
+    3: { homeScore: 0, awayScore: 4 },  // Fulham v Brighton & Hove Albion
+    4: { homeScore: 0, awayScore: 0 },  // Ipswich Town v Brentford
+    5: { homeScore: 1, awayScore: 0 },  // Tottenham Hotspur v AFC Bournemouth
+    6: null,                           // Hull City v Liverpool
+    7: null,                           // Newcastle United v Manchester City
+    8: null,
+    9: null,
+    10: null,
+
+    // Championship
+    11: { homeScore: 2, awayScore: 1 }, // Bolton Wanderers v Burnley
+    12: { homeScore: 1, awayScore: 0 }, // Sheffield United v Middlesbrough
+    13: { homeScore: 0, awayScore: 2 }, // Blackburn Rovers v Birmingham City
+    14: { homeScore: 0, awayScore: 1 }, // Cardiff City v Millwall
+    15: { homeScore: 2, awayScore: 1 }, // Charlton Athletic v Southampton
+    16: { homeScore: 0, awayScore: 0 }, // Lincoln City v West Bromwich Albion
+    17: { homeScore: 4, awayScore: 4 }, // Portsmouth v Watford
+    18: { homeScore: 1, awayScore: 1 }, // Preston North End v Derby County
+    19: { homeScore: 1, awayScore: 1 }, // Queens Park Rangers v Bristol City
+    20: { homeScore: 1, awayScore: 2 }, // Stoke City v Wrexham
+    21: { homeScore: 1, awayScore: 1 }, // West Ham United v Norwich City
+    22: { homeScore: 2, awayScore: 2 }  // Wolverhampton Wanderers v Swansea City
   }
 };
