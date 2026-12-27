@@ -5,7 +5,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
 import { resultsByRound } from "./results.js?v=6";
 
-console.log("leaderboard.js loaded English League v19");
+console.log("leaderboard.js loaded English League v20");
 
 const leaderboardContainer = document.getElementById("leaderboardContainer");
 const weekLeaderboardTab =
@@ -14,6 +14,9 @@ const weekLeaderboardTab =
 const seasonLeaderboardTab = document.getElementById("seasonLeaderboardTab");
 const weekSelectorContainer = document.getElementById("weekSelectorContainer");
 const weekSelector = document.getElementById("weekSelector");
+
+const latestWeek = 18;
+const currentLeaderboardRound = "English League Week 16";
 
 const englishLeagueRounds = [
   {
@@ -40,17 +43,18 @@ const englishLeagueRounds = [
     storedRound: "English League Week Four",
     resultsRound: "English League Week 3"
   },
-  ...[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map(week => ({
-    id: `English League Week ${week}`,
-    label: `Week ${week}`,
-    storedRound: `English League Week ${week}`,
-    resultsRound: `English League Week ${week}`
-  }))
-];
+  ...Array.from({ length: latestWeek - 3 }, (_, index) => {
+    const week = index + 4;
+    const round = `English League Week ${week}`;
 
-// Week 16 is open for predictions. Week 15 is the default standings view.
-const currentRound = "English League Week 16";
-const currentLeaderboardRound = "English League Week 15";
+    return {
+      id: round,
+      label: `Week ${week}`,
+      storedRound: round,
+      resultsRound: round
+    };
+  })
+];
 
 let selectedRound = currentLeaderboardRound;
 let activeLeaderboard = "week";
@@ -257,11 +261,8 @@ function buildWeekLeaderboard(logicalRound) {
 function buildSeasonLeaderboard() {
   const players = new Map();
   const resultsByLogicalRound = new Map();
-  const latestWeek = getRoundNumber(currentRound);
 
   for (const entry of predictionDocuments) {
-    if (getRoundNumber(entry.logicalRound) > latestWeek) continue;
-
     const usernameKey = normaliseUsername(entry.username);
     if (!usernameKey) continue;
 
@@ -436,7 +437,7 @@ async function refreshLeaderboardData() {
 }
 
 if (leaderboardContainer) {
-  leaderboardContainer.textContent = "Loading English League leaderboard...";
+  leaderboardContainer.textContent = "Loading Week 16 leaderboard...";
   buildWeekSelector();
   refreshDisplayedLeaderboard();
   refreshLeaderboardData();
