@@ -892,8 +892,8 @@ export const resultsByRound = {
     3: { homeScore: 0, awayScore: 4 },  // Fulham v Brighton & Hove Albion
     4: { homeScore: 0, awayScore: 0 },  // Ipswich Town v Brentford
     5: { homeScore: 1, awayScore: 0 },  // Tottenham Hotspur v AFC Bournemouth
-    6: null,                           // Hull City v Liverpool
-    7: null,                           // Newcastle United v Manchester City
+    6: { homeScore: 1, awayScore: 1 },  // Hull City v Liverpool
+    7: { homeScore: 1, awayScore: 2 },                         // Newcastle United v Manchester City
     8: null,
     9: null,
     10: null,
