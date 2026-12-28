@@ -896,7 +896,7 @@ export const resultsByRound = {
     7: { homeScore: 1, awayScore: 2 },  // Newcastle United v Manchester City
     8: { homeScore: 1, awayScore: 3 }, //Coventry City v Chelsea
     9: { homeScore: 2, awayScore: 0 }, //Man Utd v Notts Forest
-    10: { homeScore: null, awayScore: null }, // Palace v Arsenal
+    10: { homeScore: 1, awayScore: 1 }, // Palace v Arsenal
 
     // Championship
     11: { homeScore: 2, awayScore: 1 }, // Bolton Wanderers v Burnley
