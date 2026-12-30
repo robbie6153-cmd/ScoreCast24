@@ -914,9 +914,9 @@ export const resultsByRound = {
   },
     "English League Week 17": {
     // Premier League
-    1:  { homeScore: null, awayScore: null }, // Hull City v Leeds United
-    2:  { homeScore: null, awayScore: null }, // Tottenham Hotspur v Brighton & Hove Albion
-    3:  { homeScore: null, awayScore: null }, // Everton v Manchester City
+    1:  { homeScore: 0, awayScore: 5 }, // Hull City v Leeds United
+    2:  { homeScore: 1, awayScore: 1 }, // Tottenham Hotspur v Brighton & Hove Albion
+    3:  { homeScore: 0, awayScore: 0 }, // Everton v Manchester City
     4:  { homeScore: null, awayScore: null }, // Coventry City v Brentford
     5:  { homeScore: null, awayScore: null }, // Crystal Palace v AFC Bournemouth
     6:  { homeScore: null, awayScore: null }, // Fulham v Arsenal
@@ -926,18 +926,18 @@ export const resultsByRound = {
     10: { homeScore: null, awayScore: null }, // Ipswich Town v Chelsea
 
     // Championship
-    11: { homeScore: null, awayScore: null }, // Wrexham v Blackburn Rovers
-    12: { homeScore: null, awayScore: null }, // Bristol City v Stoke City
-    13: { homeScore: null, awayScore: null }, // Burnley v Lincoln City
-    14: { homeScore: null, awayScore: null }, // Derby County v Sheffield United
-    15: { homeScore: null, awayScore: null }, // Middlesbrough v Bolton Wanderers
-    16: { homeScore: null, awayScore: null }, // Millwall v Portsmouth
-    17: { homeScore: null, awayScore: null }, // Norwich City v Charlton Athletic
-    18: { homeScore: null, awayScore: null }, // Swansea City v Queens Park Rangers
-    19: { homeScore: null, awayScore: null }, // Watford v Wolverhampton Wanderers
-    20: { homeScore: null, awayScore: null }, // West Bromwich Albion v Preston North End
-    21: { homeScore: null, awayScore: null }, // Birmingham City v Cardiff City
-    22: { homeScore: null, awayScore: null }  // Southampton v West Ham United
+    11: { homeScore: 0, awayScore: 1 }, // Wrexham v Blackburn Rovers
+    12: { homeScore: 0, awayScore: 3 }, // Bristol City v Stoke City
+    13: { homeScore: 1, awayScore: 0 }, // Burnley v Lincoln City
+    14: { homeScore: 2, awayScore: 2 }, // Derby County v Sheffield United
+    15: { homeScore: 3, awayScore: 2 }, // Middlesbrough v Bolton Wanderers
+    16: { homeScore: 4, awayScore: 2 }, // Millwall v Portsmouth
+    17: { homeScore: 1, awayScore: 0 }, // Norwich City v Charlton Athletic
+    18: { homeScore: 2, awayScore: 2 }, // Swansea City v Queens Park Rangers
+    19: { homeScore: 0, awayScore: 0 }, // Watford v Wolverhampton Wanderers
+    20: { homeScore: 0, awayScore: 6 }, // West Bromwich Albion v Preston North End
+    21: { homeScore: 3, awayScore: 4 }, // Birmingham City v Cardiff City
+    22: { homeScore: 0, awayScore: 3 }  // Southampton v West Ham United
   },
 
   "English League Week 18": {
