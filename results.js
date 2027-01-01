@@ -954,17 +954,17 @@ export const resultsByRound = {
     10: { homeScore: null, awayScore: null }, // Manchester City v Tottenham Hotspur
 
     // Championship
-    11: { homeScore: null, awayScore: null }, // Millwall v Wolverhampton Wanderers
-    12: { homeScore: null, awayScore: null }, // Birmingham City v Portsmouth
-    13: { homeScore: null, awayScore: null }, // Bristol City v West Ham United
-    14: { homeScore: null, awayScore: null }, // Derby County v Blackburn Rovers
-    15: { homeScore: null, awayScore: null }, // Middlesbrough v Preston North End
-    16: { homeScore: null, awayScore: null }, // Norwich City v Lincoln City
-    17: { homeScore: null, awayScore: null }, // Southampton v Cardiff City
-    18: { homeScore: null, awayScore: null }, // Swansea City v Charlton Athletic
-    19: { homeScore: null, awayScore: null }, // Watford v Queens Park Rangers
-    20: { homeScore: null, awayScore: null }, // West Bromwich Albion v Stoke City
-    21: { homeScore: null, awayScore: null }, // Wrexham v Bolton Wanderers
+    11: { homeScore: 2, awayScore: 0 }, // Millwall v Wolverhampton Wanderers
+    12: { homeScore: 2, awayScore: 1 }, // Birmingham City v Portsmouth
+    13: { homeScore: 1, awayScore: 2 }, // Bristol City v West Ham United
+    14: { homeScore: 1, awayScore: 1 }, // Derby County v Blackburn Rovers
+    15: { homeScore: 7, awayScore: 1 }, // Middlesbrough v Preston North End
+    16: { homeScore: 3, awayScore: 0 }, // Norwich City v Lincoln City
+    17: { homeScore: 2, awayScore: 1 }, // Southampton v Cardiff City
+    18: { homeScore: 3, awayScore: 1 }, // Swansea City v Charlton Athletic
+    19: { homeScore: 0, awayScore: 1 }, // Watford v Queens Park Rangers
+    20: { homeScore: 1, awayScore: 0 }, // West Bromwich Albion v Stoke City
+    21: { homeScore: 1, awayScore: 2 }, // Wrexham v Bolton Wanderers
     22: { homeScore: null, awayScore: null }  // Burnley v Sheffield United
   },
 };
