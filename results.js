@@ -942,7 +942,7 @@ export const resultsByRound = {
 
   "English League Week 18": {
     // Premier League
-    1:  { homeScore: null, awayScore: null }, // Leeds United v Everton
+    1:  { homeScore: 3, awayScore: 1 }, // Leeds United v Everton
     2:  { homeScore: null, awayScore: null }, // Brighton & Hove Albion v Manchester United
     3:  { homeScore: null, awayScore: null }, // Arsenal v Ipswich Town
     4:  { homeScore: null, awayScore: null }, // Brentford v Crystal Palace
@@ -965,6 +965,6 @@ export const resultsByRound = {
     19: { homeScore: 0, awayScore: 1 }, // Watford v Queens Park Rangers
     20: { homeScore: 1, awayScore: 0 }, // West Bromwich Albion v Stoke City
     21: { homeScore: 1, awayScore: 2 }, // Wrexham v Bolton Wanderers
-    22: { homeScore: null, awayScore: null }  // Burnley v Sheffield United
+    22: { homeScore: 4, awayScore: 2 }  // Burnley v Sheffield United
   },
 };
