@@ -87,38 +87,12 @@ const week18 = makeRound(18, "1–3 January 2027", [
 ]);
 
 const entryRounds = [week17, week18];
-const homePreviewRound = "English League Week 16";
+const homePreviewRound = week18;
 const leaderboardPage = "leaderboard.html";
 
-// Week 16 fixtures in their original scoring ID order.
-const homePreviewFixtures = [
-  ["Aston Villa", "Leeds United"],
-  ["Everton", "Sunderland"],
-  ["Fulham", "Brighton & Hove Albion"],
-  ["Ipswich Town", "Brentford"],
-  ["Tottenham Hotspur", "AFC Bournemouth"],
-  ["Hull City", "Liverpool"],
-  ["Newcastle United", "Manchester City"],
-  ["Coventry City", "Chelsea"],
-  ["Manchester United", "Nottingham Forest"],
-  ["Crystal Palace", "Arsenal"],
-  ["Bolton Wanderers", "Burnley"],
-  ["Sheffield United", "Middlesbrough"],
-  ["Blackburn Rovers", "Birmingham City"],
-  ["Cardiff City", "Millwall"],
-  ["Charlton Athletic", "Southampton"],
-  ["Lincoln City", "West Bromwich Albion"],
-  ["Portsmouth", "Watford"],
-  ["Preston North End", "Derby County"],
-  ["Queens Park Rangers", "Bristol City"],
-  ["Stoke City", "Wrexham"],
-  ["West Ham United", "Norwich City"],
-  ["Wolverhampton Wanderers", "Swansea City"]
-];
-
-const previewResultOrder = [
-  10, 9, 8, 7, 6, 2, 3, 4, 5, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 1, 11, 12
-];
+const homePreviewFixtures = [...homePreviewRound.fixtures].sort((a, b) =>
+  b.kickoff - a.kickoff || Number(a.id) - Number(b.id)
+);
 
 const getElement = id => document.getElementById(id);
 
@@ -242,6 +216,7 @@ function renderFixtures(round, message) {
 
     const [homeTeam, awayTeam] = card.querySelectorAll(".team-name");
     const [homeInput, awayInput] = card.querySelectorAll(".score-input");
+
     homeTeam.textContent = fixture.home;
     awayTeam.textContent = fixture.away;
     homeInput.setAttribute("aria-label", `${fixture.home} predicted goals`);
@@ -337,6 +312,7 @@ async function openNextRound(username, rounds, message = "") {
 
 backHomeBtn?.addEventListener("click", () => {
   if (checkingEntry || submittingEntry) return;
+
   activeRound = null;
   showPredictions(false);
   updatePredictionsCountdown();
@@ -528,7 +504,9 @@ function getHomeRoundResults(snapshot) {
     }
   });
 
-  for (const [id, result] of Object.entries(resultsByRound[homePreviewRound] || {})) {
+  const manualResults = resultsByRound[homePreviewRound.name] || {};
+
+  for (const [id, result] of Object.entries(manualResults)) {
     if (result?.homeScore != null && result?.awayScore != null) {
       results[id] = result;
     }
@@ -576,7 +554,12 @@ function renderHomeLeaderboardPreview(snapshot, results) {
   homeLeaderboardPreview.replaceChildren();
 
   if (!rows.length) {
-    previewRow(homeLeaderboardPreview, "No Week 16 entries", "Pending", true);
+    previewRow(
+      homeLeaderboardPreview,
+      `No Week ${homePreviewRound.week} entries`,
+      "Pending",
+      true
+    );
     return;
   }
 
@@ -597,15 +580,13 @@ function renderHomeFixturesPreview(results) {
   homeFixturesPreview.replaceChildren();
   let shown = 0;
 
-  for (const id of previewResultOrder) {
-    const result = results[id];
+  for (const fixture of homePreviewFixtures) {
+    const result = results[fixture.id];
     if (result?.homeScore == null || result?.awayScore == null) continue;
-
-    const [home, away] = homePreviewFixtures[id - 1];
 
     previewRow(
       homeFixturesPreview,
-      `${home} ${result.homeScore}-${result.awayScore} ${away}`,
+      `${fixture.home} ${result.homeScore}-${result.awayScore} ${fixture.away}`,
       shown === 0 ? "Latest" : "›",
       false,
       true
@@ -615,7 +596,9 @@ function renderHomeFixturesPreview(results) {
     if (shown === 3) break;
   }
 
-  if (!shown) previewRow(homeFixturesPreview, "No Week 16 results yet", "—");
+  if (!shown) {
+    previewRow(homeFixturesPreview, `No Week ${homePreviewRound.week} results yet`, "—");
+  }
 }
 
 async function refreshHomeLiveData() {
@@ -626,12 +609,13 @@ async function refreshHomeLiveData() {
   try {
     const resultsQuery = query(
       collection(db, "scorecast24_results"),
-      where("round", "==", homePreviewRound)
+      where("round", "==", homePreviewRound.name)
     );
     const predictionsQuery = query(
       collection(db, "scorecast24_predictions"),
-      where("round", "==", homePreviewRound)
+      where("round", "==", homePreviewRound.name)
     );
+
     const [results, entries] = await Promise.allSettled([
       getDocs(resultsQuery),
       homeLeaderboardPreview ? getDocs(predictionsQuery) : null
@@ -651,7 +635,12 @@ async function refreshHomeLiveData() {
     } else {
       console.error("Home leaderboard failed:", entries.reason);
       homeLeaderboardPreview.replaceChildren();
-      previewRow(homeLeaderboardPreview, "Could not load Week 16 standings", "—", true);
+      previewRow(
+        homeLeaderboardPreview,
+        `Could not load Week ${homePreviewRound.week} standings`,
+        "—",
+        true
+      );
     }
   } finally {
     refreshingHome = false;
@@ -718,9 +707,14 @@ function updatePredictionsCountdown() {
   }
 
   // Keep the weekend reachable if the last midweek match starts while the form is open.
-  if (activeRound === week17 && predictionsAreClosed(week17, now) &&
-      !predictionsAreClosed(week18, now) && !checkingEntry && !submittingEntry &&
-      submitPredictionsBtn) {
+  if (
+    activeRound === week17 &&
+    predictionsAreClosed(week17, now) &&
+    !predictionsAreClosed(week18, now) &&
+    !checkingEntry &&
+    !submittingEntry &&
+    submitPredictionsBtn
+  ) {
     submitPredictionsBtn.disabled = false;
     submitPredictionsBtn.textContent = "Continue to Week 18";
   }
@@ -750,7 +744,7 @@ showPredictions(false);
 updatePredictionsCountdown();
 
 if (homeLeaderboardPreview) {
-  homeLeaderboardPreview.textContent = "Loading Week 16 standings...";
+  homeLeaderboardPreview.textContent = `Loading Week ${homePreviewRound.week} standings...`;
 }
 
 refreshHomeLiveData();
